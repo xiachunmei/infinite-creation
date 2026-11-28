@@ -1,6 +1,6 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { Shots, ShotVideos } from '@/lib/core/index.js';
+import { Shots, ShotVideos, propagateContinuity, logger } from '@/lib/core/index.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,5 +24,7 @@ export async function DELETE(_req, { params }) {
   } else {
     Shots.update(sid, { video_path: '', status: 'pending', error: '' });
   }
+  // 删掉正在用于衔接的候选后，下一镜首帧应跟着新选中的候选更新；删到没有候选则不再重抽。
+  try { await propagateContinuity(id, sid); } catch (e) { logger.warn('删除候选后更新首帧衔接失败：' + e.message); }
   return NextResponse.json(ShotVideos.listByShot(sid));
 }

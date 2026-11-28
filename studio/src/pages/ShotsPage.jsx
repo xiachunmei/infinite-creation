@@ -266,6 +266,22 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
     }
   }
 
+  // 按镜首尾帧衔接开关：本镜出片后抽尾帧写进同章下一镜的首帧，让拆开的短镜接得上。
+  // 关掉的场景切换/时间跳跃镜头不会被强行衔接。
+  async function toggleContinuity(s) {
+    const nextValue = !s.continuity_next;
+    setSavingEdit(s.id + ':continuity');
+    try {
+      const updated = await api.patch('/api/projects/' + projectId + '/shots/' + s.id, { continuity_next: nextValue });
+      setShots((list) => list.map((x) => (x.id === s.id ? { ...x, ...updated } : x)));
+      toast.success(nextValue ? '已开启：本镜尾帧衔接到下一镜首帧' : '已关闭首尾帧衔接');
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setSavingEdit('');
+    }
+  }
+
   // 手动插入一条自定义分镜：插到某一镜之前（后端会把该章后面的镜号整体后移一位）。
   function openInsert(before) {
     setNewShot({ scene_name: '', camera: '', visual: '', dialogue: '', duration: 5, video_prompt: '', mode: 'reference', scene_ids: [] });
@@ -328,7 +344,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
     const videoPrompt = newShot.video_prompt.trim();
     const mode = newShot.mode || 'reference';
     if (mode === 'first_last') {
-      if (!newFirstFrame || !newLastFrame) { toast.error('首尾帧模式必须上传首帧和尾帧两张图片'); return; }
+      if (!newFirstFrame) { toast.error('首尾帧模式至少需要上传首帧（尾帧可选，缺省按图生视频续接）'); return; }
     } else if (mode === 'image') {
       if (!newImagePath && !asArray(newShot.scene_ids).length) { toast.error('图生视频必须上传 1 张图片或从素材中选择 1 张图片'); return; }
     } else if (!sceneName && !visual) {
@@ -348,7 +364,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
         resolution: project?.video_resolution || '',
         aspect_ratio: project?.video_aspect_ratio || '',
         mode,
-        ...(mode === 'first_last' ? { first_frame_path: newFirstFrame.path, last_frame_path: newLastFrame.path } : {}),
+        ...(mode === 'first_last' ? { first_frame_path: newFirstFrame.path, ...(newLastFrame ? { last_frame_path: newLastFrame.path } : {}) } : {}),
         ...(mode === 'image' ? {
           ...(newImagePath ? { reference_image_path: newImagePath.path } : {}),
           scene_ids: newShot.scene_ids || [],
@@ -626,6 +642,23 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
                     <h3 className="m-0 truncate text-[13.5px] font-medium text-[var(--fg)]">{s.scene_name || '未命名镜头'}</h3>
                     <StatusPill status={s.status}>{STATUS_TEXT[s.status] || s.status}</StatusPill>
                     <Badge tone="accent">{modeLabelOf(s)}</Badge>
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        title={s.continuity_next ? '已开启：本镜尾帧会接到同章下一镜首帧（点击关闭）' : '开启后：本镜尾帧会接到同章下一镜首帧（点击开启）'}
+                        aria-pressed={!!s.continuity_next}
+                        disabled={savingEdit === s.id + ':continuity'}
+                        onClick={() => toggleContinuity(s)}
+                        className={
+                          'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] transition-colors disabled:opacity-50 '
+                          + (s.continuity_next
+                            ? 'border-[color-mix(in_srgb,var(--accent)_55%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-[var(--accent)]'
+                            : 'border-[var(--line)] text-[var(--fg-4)] hover:text-[var(--fg-2)]')
+                        }
+                      >
+                        衔接到下一镜 {s.continuity_next ? '开' : '关'}
+                      </button>
+                    ) : null}
                     {s.chapter ? <Badge tone="neutral">{s.chapter}</Badge> : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-[var(--fg-4)]">
@@ -813,27 +846,33 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
                       ) : null}
                     </div>
 
-                    {s.mode === 'first_last' ? (
-                      <div className="flex flex-wrap gap-2">
+                    {s.first_frame_path || s.last_frame_path ? (
+                      <div className="flex flex-wrap items-start gap-2">
                         {s.first_frame_path ? (
                           <div className="flex w-[72px] flex-col gap-1">
-                            <div className="h-[64px] w-[64px] cursor-zoom-in overflow-hidden rounded-lg border border-[var(--line)] bg-black/30">
+                            <div
+                              className="h-[64px] w-[64px] cursor-zoom-in overflow-hidden rounded-lg border border-[var(--line)] bg-black/30"
+                              onClick={() => setPreview({ image_path: s.first_frame_path, name: '首帧' })}
+                            >
                               <img src={fileUrl(projectId, s.first_frame_path)} alt="首帧" loading="lazy" className="h-full w-full object-cover" />
                             </div>
-                            <span className="truncate text-[9.5px] leading-tight text-[var(--fg-3)]">首帧</span>
+                            <span className="truncate text-[9.5px] leading-tight text-[var(--fg-3)]">首帧{s.first_frame_path.includes('continuity_') ? '·自动衔接' : ''}</span>
                           </div>
                         ) : null}
                         {s.last_frame_path ? (
                           <div className="flex w-[72px] flex-col gap-1">
-                            <div className="h-[64px] w-[64px] cursor-zoom-in overflow-hidden rounded-lg border border-[var(--line)] bg-black/30">
+                            <div
+                              className="h-[64px] w-[64px] cursor-zoom-in overflow-hidden rounded-lg border border-[var(--line)] bg-black/30"
+                              onClick={() => setPreview({ image_path: s.last_frame_path, name: '尾帧' })}
+                            >
                               <img src={fileUrl(projectId, s.last_frame_path)} alt="尾帧" loading="lazy" className="h-full w-full object-cover" />
                             </div>
-                            <span className="truncate text-[9.5px] leading-tight text-[var(--fg-3)]">尾帧</span>
+                            <span className="truncate text-[9.5px] leading-tight text-[var(--fg-3)]">尾帧{s.last_frame_path.includes('continuity_') ? '·自动衔接' : ''}</span>
                           </div>
                         ) : null}
-                        {!s.first_frame_path && !s.last_frame_path ? (
-                          <span className="text-[11.5px] text-[var(--fg-4)]">（未上传首尾帧图）</span>
-                        ) : null}
+                        <span className="self-center text-[10px] text-[var(--fg-4)]">
+                          {s.last_frame_path ? '首尾帧生成' : '首帧续接（无尾帧时走图生视频）'}
+                        </span>
                       </div>
                     ) : s.mode === 'image' && s.reference_image_path ? (
                       <div className="flex flex-wrap gap-2">
@@ -1093,7 +1132,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
           {newShot.mode === 'first_last' ? (
             <>
               <p className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--accent)_6%,transparent)] px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--fg-3)]">
-                首尾帧：需上传首帧 + 尾帧两张图片（视频提示词可选）。
+                首尾帧：首帧必填、尾帧可选；只有首帧时按「第一张图当首帧」的图生视频续接，视频提示词可选。
               </p>
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1101,7 +1140,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
                     <Plus size={12} /> {newFirstFrame ? '更换首帧图' : '上传首帧图（必填）'}
                   </Button>
                   <Button variant={newLastFrame ? 'secondary' : 'primary'} size="sm" onClick={() => newLastRef.current && newLastRef.current.click()}>
-                    <Plus size={12} /> {newLastFrame ? '更换尾帧图' : '上传尾帧图（必填）'}
+                    <Plus size={12} /> {newLastFrame ? '更换尾帧图' : '上传尾帧图（可选）'}
                   </Button>
                 </div>
                 <input ref={newFirstRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => onNewFrame(e, 'first')} />

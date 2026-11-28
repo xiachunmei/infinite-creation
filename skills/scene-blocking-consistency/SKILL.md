@@ -42,6 +42,7 @@ Write the map into an English `Scene Blocking Map` section of `bible.md`. Each m
 4. **Prop anchor consistency:** a key prop keeps its relative position unless its movement is shown.
 5. **Explicit blocking changes:** any repositioning (standing, walking to the window, circling behind someone) must be written in that shot's `sub_shots` as start → path → end, and the map must be updated.
 6. **Shot-to-shot handoff:** before writing shot N, compare its `scene_name`/scene header and time with shot N-1. Same scene + continuous time → shot N's opening frame equals shot N-1's closing frame (positions, facing, props, action direction). A transition (scene change, location change, time jump, fade to black) → do not inherit the previous positions; rebuild the map.
+7. **Render-level handoff (`continuity_next`):** when the handoff is real, set `continuity_next: true` on shot N-1 so the renderer extracts its final frame and uses it as shot N's first frame. The blocking description in shot N must match that inherited frame. Never enable it across a transition — a hard cut must not inherit positions just because the flag was left on. The user's manual toggle in the shot review UI wins over the AI judgment.
 
 ## Procedure
 

@@ -199,6 +199,17 @@ export default function ShotsTab({ projectId, chapter: chapterProp = '', running
     } catch (e) { toast.error(e.message); }
     finally { setBusy(null); }
   }
+  // 首尾帧衔接开关：本镜出片后抽尾帧写进同章下一镜首帧；场景切换/时间跳跃的镜头关掉即可。
+  async function toggleContinuity(s) {
+    setBusy('正在更新首尾帧衔接…');
+    try {
+      await api.patch('/api/projects/' + projectId + '/shots/' + s.id, { continuity_next: !s.continuity_next });
+      toast.success(s.continuity_next ? '已关闭首尾帧衔接' : '已开启：本镜尾帧衔接到下一镜首帧');
+      load();
+    } catch (e) { toast.error(e.message); }
+    finally { setBusy(null); }
+  }
+
   // 保存手动修改后的分镜时长（秒，1~15）
   async function saveDuration(shotId, value) {
     const n = Number(value);
@@ -282,6 +293,30 @@ export default function ShotsTab({ projectId, chapter: chapterProp = '', running
                     <Button size="sm" color="primary" className="h-6 min-w-0 px-1.5 text-[10px]" onPress={() => saveDuration(s.id, editDuration.value)}>保存</Button>
                     <Button size="sm" variant="light" className="h-6 min-w-0 px-1.5 text-[10px]" onPress={() => setEditDuration(null)}>取消</Button>
                   </>
+                )}
+              </div>
+
+              <div className="row" style={{ alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={!!s.continuity_next} onChange={() => toggleContinuity(s)} />
+                  衔接到下一镜（尾帧 → 下一镜首帧）
+                </label>
+                {(s.first_frame_path || s.last_frame_path) && (
+                  <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+                    {s.first_frame_path && (
+                      <div style={{ textAlign: 'center', width: 72 }}>
+                        <img src={fileUrl(projectId, s.first_frame_path)} alt="首帧" title="点击预览：首帧" onClick={() => setPreview({ image_path: s.first_frame_path, name: '首帧' })} style={{ width: 64, height: 64, objectFit: 'cover', cursor: 'zoom-in', border: '1px solid #666', borderRadius: 6 }} />
+                        <div className="muted" style={{ fontSize: 10 }}>首帧{s.first_frame_path.includes('continuity_') ? '·自动' : ''}</div>
+                      </div>
+                    )}
+                    {s.last_frame_path && (
+                      <div style={{ textAlign: 'center', width: 72 }}>
+                        <img src={fileUrl(projectId, s.last_frame_path)} alt="尾帧" title="点击预览：尾帧" onClick={() => setPreview({ image_path: s.last_frame_path, name: '尾帧' })} style={{ width: 64, height: 64, objectFit: 'cover', cursor: 'zoom-in', border: '1px solid #666', borderRadius: 6 }} />
+                        <div className="muted" style={{ fontSize: 10 }}>尾帧{s.last_frame_path.includes('continuity_') ? '·自动' : ''}</div>
+                      </div>
+                    )}
+                    <span className="muted" style={{ fontSize: 11, alignSelf: 'center' }}>{s.last_frame_path ? '首尾帧生成' : '首帧续接'}</span>
+                  </div>
                 )}
               </div>
 

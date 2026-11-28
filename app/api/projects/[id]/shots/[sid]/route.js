@@ -1,6 +1,6 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { Shots, Chapters, pickShotFields, idxTakenBy, validateShotContent, withWriteContext } from '@/lib/core/index.js';
+import { Shots, Chapters, pickShotFields, idxTakenBy, validateShotContent, withWriteContext, propagateContinuity, logger } from '@/lib/core/index.js';
 import { activeJobOfChapter } from '@/lib/agent/index.js';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,14 @@ export async function PATCH(req, { params }) {
     if (dup) return NextResponse.json({ error: 'idx ' + patch.idx + ' 已被该章分镜占用——同一章内镜号必须唯一' }, { status: 400 });
   }
 
-  return withWriteContext('PATCH /api/projects/:id/shots/:sid', async () => NextResponse.json(Shots.update(sid, patch)));
+  return withWriteContext('PATCH /api/projects/:id/shots/:sid', async () => {
+    const updated = Shots.update(sid, patch);
+    // 存量已出片的镜头打开衔接开关时，立刻抽一次尾帧写进下一镜首帧，不必等下次重新生成。
+    if (patch.continuity_next === true && updated.video_path) {
+      try { await propagateContinuity(id, sid); } catch (e) { logger.warn('开启首尾帧衔接后抽帧失败：' + e.message); }
+    }
+    return NextResponse.json(Shots.get(sid));
+  });
 }
 
 export async function DELETE(_req, { params }) {
