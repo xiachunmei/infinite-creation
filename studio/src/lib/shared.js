@@ -30,6 +30,7 @@ export {
   comfyBaseUrl,
   RUNNINGHUB_TIERS,
   nameMatches,
+  speakerMatchesName,
   isReferenceImageName,
   REFERENCE_IMAGE_EXTS,
   REFERENCE_IMAGE_MAX_BYTES,

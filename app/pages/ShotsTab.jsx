@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Button, Input, Card, CardBody, Chip, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner } from '@heroui/react';
 import { api } from '../api-client.js';
 import { fileUrl, dialogueSpeakers, statusColor } from './shared';
-import { nameMatches } from '../../lib/shared/index.js';
+import { speakerMatchesName } from '../../lib/shared/index.js';
 import { useToast } from '../toast';
 import ShotMaterialPicker from './ShotMaterialPicker';
 import LoadingOverlay from './LoadingOverlay';
@@ -254,10 +254,11 @@ export default function ShotsTab({ projectId, chapter: chapterProp = '', running
         const ageCharIds = new Set(ages.map((a) => a.parent_id).filter(Boolean));
         const shownChars = chars.filter((c) => !costumeCharIds.has(c.id) && !ageCharIds.has(c.id));
         const shownAges = ages.filter((a) => !costumeCharIds.has(a.parent_id));
-        // 语音参考只显示「有台词」角色（与后端 assembleShotReferences 一致，同走 nameMatches：
-        // 名字用规范化后精确相等，避免「明」被对白里的「小明」误判成说话人）
+        // 语音参考只显示「有台词」角色（与后端 assembleShotReferences 同口径：
+        // 精确匹配优先 + 唯一首名兜底，短名/全大写标签也能对上角色全名。
+        // 「明」仍不会被对白里的「小明」误判——规范化后精确相等那条兜底不会命中子串）
         const speakers = dialogueSpeakers(s.dialogue);
-        const speakingChars = chars.filter((c) => speakers.some((sp) => nameMatches(sp, c.name)));
+        const speakingChars = chars.filter((c) => speakers.some((sp) => speakerMatchesName(sp, c.name)));
         const voices = speakingChars.filter((c) => c.voice_ref).map((c) => ({ name: c.name, voice_ref: c.voice_ref }));
         const allRefs = [...chars, ...scenes, ...props, ...costumes, ...ages];
         const resoLabel = (s.resolution || project?.video_resolution) === 'custom' && project

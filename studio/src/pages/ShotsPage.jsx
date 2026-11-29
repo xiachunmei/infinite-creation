@@ -3,7 +3,7 @@ import { ChevronDown, Clapperboard, Clock, Download, Film, Hash, Package, Pencil
 import { api, uploadForm } from '../lib/api.js';
 import CostButton from '../components/CostButton.jsx';
 import { fileUrl, STATUS_TEXT, withSession } from '../lib/format.js';
-import { asArray, dialogueSpeakers, nameMatches, ASSET_CATEGORY_LABEL, VIDEO_MODE_LABELS } from '../lib/shared.js';
+import { asArray, dialogueSpeakers, speakerMatchesName, ASSET_CATEGORY_LABEL, VIDEO_MODE_LABELS } from '../lib/shared.js';
 import { RatioMeta, ResolutionMeta } from '../components/visuals.jsx';
 import { AssetCategoryIcon } from '../components/visuals.jsx';
 import { Badge, Button, EmptyState, Input, Select, Spinner, StatusPill, Textarea } from '../components/ui.jsx';
@@ -598,7 +598,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
             const shownChars = chars.filter((c) => !costumeCharIds.has(c.id) && !ageCharIds.has(c.id));
             const shownAges = ages.filter((a) => !costumeCharIds.has(a.parent_id));
             const speakers = dialogueSpeakers(s.dialogue);
-            const speakingChars = chars.filter((c) => speakers.some((sp) => nameMatches(sp, c.name)));
+            const speakingChars = chars.filter((c) => speakers.some((sp) => speakerMatchesName(sp, c.name)));
             const voices = speakingChars.filter((c) => c.voice_ref).map((c) => ({ name: c.name, voice_ref: c.voice_ref }));
             const job = activeJobFor(s.id);
             const chapterJob = chapterJobFor(s);

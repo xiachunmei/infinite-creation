@@ -780,6 +780,11 @@ test('nameMatches: 规范化后精确相等（短名不被同场更长角色名�
   assert.equal(nameMatches('小明', '小明（少年）'), true);
   assert.equal(nameMatches('小明（少年）', '小明'), true);
   assert.equal(nameMatches('林默（站在路口）', '林默'), true);
+  // 英文对白常用全大写说话人标签（MILLIE: / SOPHIE:），首名/全名匹配必须大小写不敏感
+  assert.equal(nameMatches('MILLIE', 'Millie'), true);
+  assert.equal(nameMatches('sophie', 'Sophie Bennett（人物形象）'), false); // 全名≠首名，仍由 refs.js 的首名兜底处理
+  assert.equal(nameMatches('SOPHIE', 'Sophie'), true);
+  assert.equal(nameMatches('millie', 'MILLIE'), true);
   // 互为子串的名字必须判为不同人：「明」不因对白里「小明」说话而被当成说话人
   assert.equal(nameMatches('小明', '明'), false);
   assert.equal(nameMatches('明', '小明'), false);
@@ -790,13 +795,14 @@ test('nameMatches: 规范化后精确相等（短名不被同场更长角色名�
   assert.equal(nameMatches(null, undefined), false);
 });
 
-test('短名串扰：音色归属与分镜面板都走 nameMatches（源码守卫）', () => {
+test('短名串扰：音色归属与分镜面板都走共享的说话人匹配（源码守卫）', () => {
   // refs.js 的 speaks / ShotsTab 的说话角色展示都不导出（前者要 DB，后者是 JSX），用源码守卫钉住
   const refs = fs.readFileSync(path.join(__dirname, '..', 'lib', 'core', 'refs.js'), 'utf8');
-  assert.ok(/nameMatches\(s, c\.name\)/.test(refs), 'refs.js 的说话人判定必须用 nameMatches');
+  assert.ok(/nameMatches\(speaker, c\.name\)/.test(refs), 'refs.js 的说话人精确判定必须用 nameMatches');
+  assert.ok(/firstNameOf\(c\.name\)/.test(refs), 'refs.js 还必须有唯一首名兜底');
   assert.ok(!/includes\(c\.name\)/.test(refs), 'refs.js 不应再用 includes 双向包含匹配');
   const shots = fs.readFileSync(path.join(__dirname, '..', 'app', 'pages', 'ShotsTab.jsx'), 'utf8');
-  assert.ok(/nameMatches\(sp, c\.name\)/.test(shots), 'ShotsTab 的说话角色判定必须与后端同口径');
+  assert.ok(/speakerMatchesName\(sp, c\.name\)/.test(shots), 'ShotsTab 的说话角色判定必须与后端同口径（精确 + 唯一首名）');
   assert.ok(!/includes\(c\.name\)/.test(shots), 'ShotsTab 不应再用 includes 双向包含匹配');
 });
 
