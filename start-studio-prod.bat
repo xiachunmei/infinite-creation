@@ -3,13 +3,13 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set "BACKEND_PORT=4610"
+set "BACKEND_PORT=4909"
 set "STUDIO_PORT=4910"
 set "NEXT_DIST_DIR=.next-studio"
 rem 长任务（Agent + 多候选渲染）内存峰值较高，避免默认 4GB 堆直接 OOM
 set "NODE_OPTIONS=--max-old-space-size=8192"
 set "HOST=0.0.0.0"
-set "STUDIO_BACKEND=http://127.0.0.1:4610"
+set "STUDIO_BACKEND=http://127.0.0.1:4909"
 set "LOG_DIR=%~dp0studio\logs"
 set "BACKEND_LOG=%~dp0logs\studio-backend.log"
 set "STUDIO_LOG=%~dp0studio\logs\studio-preview.log"

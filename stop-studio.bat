@@ -3,8 +3,8 @@ chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
-set "STUDIO_PORT=4710"
-set "BACKEND_PORT=4610"
+set "STUDIO_PORT=4910"
+set "BACKEND_PORT=4909"
 
 echo ============================================
 echo   infinite-creation Studio 停止
