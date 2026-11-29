@@ -3,8 +3,8 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set "BACKEND_PORT=4610"
-set "STUDIO_PORT=4710"
+set "BACKEND_PORT=4809"
+set "STUDIO_PORT=4910"
 set "NEXT_DIST_DIR=.next-studio"
 rem 长任务（Agent + 多候选渲染）内存峰值较高，避免默认 4GB 堆直接 OOM
 set "NODE_OPTIONS=--max-old-space-size=8192"
@@ -28,6 +28,15 @@ if errorlevel 1 goto :no_node
 where pnpm >nul 2>&1
 if errorlevel 1 goto :no_pnpm
 
+echo 是否重新编译前端与后端？
+echo 代码未改动时选 N 可直接用已有构建产物启动（更快）。
+set "REBUILD="
+set /p "REBUILD=重新编译？[Y/N，默认 N]: "
+if /i "!REBUILD!"=="Y" goto :do_build
+echo 已跳过编译，使用现有构建产物启动。
+goto :skip_build
+
+:do_build
 echo [1/4] 构建 Studio 前端...
 call pnpm --filter studio build
 if errorlevel 1 goto :build_fail
@@ -45,6 +54,7 @@ set "HOME=%OLD_HOME%"
 set "USERPROFILE=%OLD_PROFILE%"
 if not "!BUILD_RC!"=="0" goto :build_fail
 
+:skip_build
 set "NODE_ENV=production"
 set "PORT=%BACKEND_PORT%"
 

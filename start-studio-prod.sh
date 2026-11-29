@@ -3,8 +3,8 @@ set -u
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 1
 
-export BACKEND_PORT=4610
-export STUDIO_PORT=4710
+export BACKEND_PORT=4909
+export STUDIO_PORT=4910
 export NEXT_DIST_DIR=".next-studio"
 # 长任务（Agent + 多候选渲染）内存峰值较高，避免默认 4GB 堆直接 OOM
 export NODE_OPTIONS="--max-old-space-size=8192"
