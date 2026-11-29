@@ -11,8 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const win = process.platform === 'win32';
 const script = path.join(root, win ? 'start-studio.bat' : 'start-studio.sh');
 
-const BACKEND_PORT = Number(process.env.STUDIO_BACKEND_PORT || process.env.BACKEND_PORT || 4610);
-const STUDIO_PORT = Number(process.env.STUDIO_PORT || 4710);
+const BACKEND_PORT = Number(process.env.STUDIO_BACKEND_PORT || process.env.BACKEND_PORT || 4809);
+const STUDIO_PORT = Number(process.env.STUDIO_PORT || 4810);
 
 if (process.argv.includes('--background')) {
   // 后台启动：交给仓库根目录的启动脚本，日志重定向到 logs/ 下的文件后脚本退出

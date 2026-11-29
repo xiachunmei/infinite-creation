@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set "BACKEND_PORT=4809"
+set "BACKEND_PORT=4610"
 set "STUDIO_PORT=4910"
 set "NEXT_DIST_DIR=.next-studio"
 rem 长任务（Agent + 多候选渲染）内存峰值较高，避免默认 4GB 堆直接 OOM

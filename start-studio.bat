@@ -4,8 +4,8 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 set "BACKEND_PORT=4610"
-set "PORT=4610"
-set "STUDIO_PORT=4710"
+set "PORT=4809"
+set "STUDIO_PORT=4910"
 set "LOG_DIR=%~dp0studio\logs"
 set "STUDIO_LOG=%~dp0studio\logs\studio.log"
 set "BACKEND_LOG=%~dp0logs\studio-backend.log"
