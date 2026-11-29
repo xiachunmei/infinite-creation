@@ -58,9 +58,14 @@ if not "!BUILD_RC!"=="0" goto :build_fail
 set "NODE_ENV=production"
 set "PORT=%BACKEND_PORT%"
 
-echo [3/4] 启动后端 !BACKEND_PORT!（生产模式）...
+echo [3/4] 检查后端 !BACKEND_PORT!（生产模式）...
 powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort !BACKEND_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
-if not errorlevel 1 goto :p_studio
+if errorlevel 1 goto :start_backend
+echo 后端 !BACKEND_PORT! 已在运行，跳过启动。
+goto :p_studio
+
+:start_backend
+echo 正在启动后端 !BACKEND_PORT!...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'node.exe' -ArgumentList 'server.js' -WorkingDirectory '%~dp0' -RedirectStandardOutput '!BACKEND_LOG!' -RedirectStandardError '%~dp0logs\studio-backend.err.log' -WindowStyle Hidden"
 powershell -NoProfile -Command "$d=(Get-Date).AddSeconds(120); while((Get-Date) -lt $d){ if (Get-NetTCPConnection -LocalPort !BACKEND_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1" >nul 2>&1
 if errorlevel 1 goto :backend_timeout
