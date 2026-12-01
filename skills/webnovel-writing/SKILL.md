@@ -76,7 +76,7 @@ Common layers:
 - `dialogue`: handle relationship pressure, character voice, information embedding, and dialogue edge. Stage: dialogue.
 - `chapter_ending`: handle ending pull, aftertaste, re-hook, and next-chapter handoff. Stage: chapter closure.
 - `anti_ai_voice`: remove empty summary, cliché atmosphere, expository dialogue, and a single uniform voice. Stage: style constraint.
-- `consistency_review`: recheck six kinds of consistency and block weak chapters from delivery. Stage: final gate.
+- `consistency_review`: recheck six kinds of consistency plus every Causality and Continuity Hard Rule, and block any chapter that fails them from delivery. Stage: final gate.
 
 ## Module relationships
 
@@ -100,6 +100,16 @@ Call `volume_outline` for weak golden-three-chapter momentum, unclear volume-one
 
 Long web fiction requires chapter outlines. Without them, subplots bloat, worldbuilding inflates, chapter endings weaken, and continuation hooks disappear.
 
+## Causality and Continuity Hard Rules
+
+These are hard gates, not suggestions. A chapter that violates any of them must be repaired before delivery; `consistency_review` blocks delivery until every rule passes.
+
+1. **Bridge opening.** The first paragraph of every chapter must be a bridge that explicitly carries the consequences of the previous chapter's ending event and the protagonist's immediate reaction to it. Opening a brand-new scene out of nowhere is forbidden. Exception: Chapter One has no previous chapter, so it must open on a concrete event, never on a list of settings, rules, or backstory.
+2. **Demonstrate before explain.** Any worldbuilding rule must first be demonstrated: the protagonist must personally attempt it or fail because of it at least once before any character is allowed to explain the rule in dialogue. Explaining a rule before demonstrating it in action is forbidden.
+3. **Triggered decisions.** Every major protagonist decision (taking a case, staying, forgiving, and so on) must have a trigger event inside the same chapter. A sudden realization with no on-page trigger is forbidden.
+4. **New-element budget.** Each chapter may introduce at most one new rule or one new character. Introducing more than one in a single chapter is forbidden; split the chapter instead.
+5. **Scene-anchored backstory.** Backstory (debt, estrangement, childhood, and so on) must be attached to a concrete scene or dialogue at least once. Summarizing it in a one-sentence list is forbidden.
+
 ## Chapter drafting
 
 Every chapter must answer four questions:
@@ -108,6 +118,8 @@ Every chapter must answer four questions:
 2. Who or what blocks them?
 3. What changes by the end of the chapter?
 4. Why does the reader continue?
+
+Before drafting, the chapter outline must carry four semantic anchors in its text (no new storage fields required): the bridge from the previous chapter's ending, the trigger event for the protagonist's major decision, the new-rule/new-character budget for this chapter (at most one), and the backstory anchor (a concrete scene or dialogue where backstory surfaces).
 
 Minimum scene structure: goal, obstacle, change. Delete, merge, or compress scenes with no change.
 
@@ -132,6 +144,8 @@ Never deliver a finished chapter directly. Call `consistency_review` and check s
 6. Chapter-end handoff
 
 If any two are unstable, return to the relevant module and repair before delivery.
+
+Delivery gate: in addition to the six consistency checks, verify every Causality and Continuity Hard Rule above. A chapter with a missing bridge opening, a rule explained before demonstration, an untriggered decision, more than one new rule/character, or list-style backstory is blocked. Return to the relevant module and repair before delivery; never deliver a chapter that fails this gate.
 
 ## De-AI-voice
 

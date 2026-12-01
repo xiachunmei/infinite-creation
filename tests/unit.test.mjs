@@ -17,7 +17,7 @@ import {
   buildAssetPromptCacheKey, getCachedAssetPrompt, buildAssetPromptCache, optimizeAssetImagePrompt,
 } from '../lib/core/index.js';
 import { ratioToSize, imageSizeFor, IMAGE_RESOLUTIONS, videoSizeFor, ASSET_CATEGORIES, PROJECT_ASSET_SUBDIRS, filterReferenceImages, splitNovelIntoChapters, FALLBACK_CHAPTER_CHARS, isTruncatedText, classifyAgentMsg, watchdogStep, watchdogStallCheck, AGENT_WATCHDOG, inferVoiceBaseline, HW_PRESETS as SHARED_HW_PRESETS, isPresetWorkflows, presetModeOf, comfyBaseUrl, maskComfyBaseUrl, uploadMediaKind, UPLOAD_MAX_BYTES, SKILL_ZIP_MAX_BYTES, nameMatches, textMentions, isVariantAssetCategory, VARIANT_ASSET_CATEGORIES, isReferenceImageName, REFERENCE_IMAGE_EXTS, REFERENCE_IMAGE_MAX_BYTES } from '../lib/shared/index.js';
-import { parseFrontmatter, routeSkill, installSkillsFromZip, collectSkillReferences } from '../lib/agent/index.js';
+import { parseFrontmatter, routeSkill, installSkillsFromZip, collectSkillReferences, buildNovelSystemPrompt, buildNovelTaskPrompt } from '../lib/agent/index.js';
 import { ckBroken, STAGES, STAGE_MAP, preflight } from '../lib/agent/stages.js';
 import { RENDER_TOOLS, IMAGE_ASSET_CATEGORIES, runTool, variantReusable, variantPrompt, keepsUserPrompt, TOOL_DEFINITIONS } from '../lib/agent/tools.js';
 import { runExclusiveVideo, concurrencyLimit, holdsRenderSlot } from '../lib/agent/job-runner.js';
@@ -2006,4 +2006,57 @@ test('filterReferenceImages：shared 参考图在所有章节生效', () => {
   assert.deepEqual(c1, ['r1', 'r2']);
   // 全量：全部返回
   assert.equal(filterReferenceImages(list, null).length, 3);
+});
+
+// —— 因果与衔接硬规则（小说 → 剧本 → 分镜提示词）——
+
+const CAUSALITY_RULE_MARKERS = [
+  'BRIDGE OPENING',
+  'Chapter One exception',
+  'DEMONSTRATE BEFORE EXPLAIN',
+  'TRIGGERED DECISIONS',
+  'NEW-ELEMENT BUDGET',
+  'SCENE-ANCHORED BACKSTORY',
+];
+
+test('buildNovelSystemPrompt: carries all causality and continuity hard rules with the first-chapter exception', () => {
+  const system = buildNovelSystemPrompt({ ctx: { project: { name: 'T', idea: 'I' }, cfg: {} } });
+  assert.match(system, /\[CAUSALITY AND CONTINUITY HARD RULES/);
+  for (const marker of CAUSALITY_RULE_MARKERS) {
+    assert.ok(system.includes(marker), 'system prompt must include ' + marker);
+  }
+  assert.match(system, /previous chapter's `ending`/);
+  assert.match(system, /consistency_review as a hard delivery gate/);
+});
+
+test('buildNovelTaskPrompt: chapters/write/extend/start carry the bridge gate, outline does not', () => {
+  const ctx = { projectId: '__test_causality_none__', project: { name: 'T', idea: 'I' } };
+  for (const step of ['chapters', 'write', 'extend', 'start']) {
+    const prompt = buildNovelTaskPrompt({ ctx, step });
+    assert.match(prompt, /\[CAUSALITY AND CONTINUITY HARD RULES/, step + ' must carry the gate');
+    assert.match(prompt, /novel_list_chapters/, step + ' must require reading the previous ending');
+    assert.match(prompt, /Chapter One has no previous chapter/, step + ' must keep the first-chapter exception');
+    assert.match(prompt, /trigger event/, step + ' must require a decision trigger');
+    assert.match(prompt, /at most one new rule/, step + ' must cap new elements');
+    assert.match(prompt, /backstory/, step + ' must anchor backstory');
+  }
+  const outline = buildNovelTaskPrompt({ ctx, step: 'outline' });
+  assert.ok(!outline.includes('[CAUSALITY AND CONTINUITY HARD RULES'), 'outline step must not carry the prose gate');
+});
+
+test('buildChapterScriptMessages: carries the causality continuity contract', () => {
+  const msgs = buildChapterScriptMessages({ chapterTitle: 'Chapter 2', novel: 'Body', mode: 'generate' });
+  assert.match(msgs[0].content, /CAUSALITY AND CONTINUITY CONTRACT/);
+  for (const marker of ['bridge paragraph', 'trigger event', 'demonstrated', 'at most one new rule', 'backstory', 'Chapter One exception']) {
+    assert.ok(msgs[0].content.includes(marker), 'script contract must include ' + marker);
+  }
+});
+
+test('tool schemas: script and storyboard descriptions carry the continuity contract', () => {
+  const byName = Object.fromEntries(TOOL_DEFINITIONS.map((t) => [t.function.name, t.function.description]));
+  for (const name of ['set_chapter_script', 'set_storyboard']) {
+    assert.match(byName[name] || '', /Continuity contract \(hard\)/, name + ' must carry the contract');
+    assert.match(byName[name] || '', /Chapter One/, name + ' must keep the first-chapter exception');
+  }
+  assert.match(byName.novel_list_chapters || '', /ending/, 'novel_list_chapters must expose the previous ending');
 });

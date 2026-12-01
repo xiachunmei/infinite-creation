@@ -75,6 +75,16 @@ scripts/
 - **Gates:** modes A/B may show a fragment for user confirmation at key milestones; mode C defaults to one full pass, but long texts should be processed in segments by `scripts/extract_storyboard.py`.
 - **Downstream bridge:** this skill only performs text → structured storyboard; it never calls image/video APIs.
 
+## Causality and Continuity Hard Rules (all modes A/B/C)
+
+These are hard gates, not suggestions. A script or storyboard that violates any rule must be repaired before delivery.
+
+- **A · Bridge opening.** The first scene/shot of a chapter or episode must be a bridge carrying the previous chapter's ending consequence and the protagonist's immediate reaction. Opening a new scene out of nowhere is forbidden. Chapter One / Episode One exception: open on a concrete event, never a settings or backstory list.
+- **B · Demonstrate before explain.** A worldbuilding rule may be explained in dialogue only after the protagonist has personally attempted it or failed because of it at least once on screen.
+- **C · Triggered decisions.** Every major protagonist decision must have a trigger event in the same chapter/episode; sudden realization is forbidden.
+- **D · New-element budget.** At most one new rule or one new character per chapter/episode; exceeding the budget requires splitting the chapter.
+- **E · Scene-anchored backstory.** Backstory must appear in a concrete scene or dialogue, never as a one-sentence list or title card.
+
 ## Triggers
 
 - **Novel → script:** novel to script, adapt a novel, literary script, screenplay adaptation.
@@ -103,6 +113,10 @@ scripts/
 □ C: pasted text or extract_storyboard.py produced storyboard.json and the CHAR_xxx map.
 □ All creative content is English; no Chinese draft or translation step remains.
 □ image_prompt/video_prompt are English and contain no visible text, subtitles, watermarks, or logos.
+□ Bridge opening present (or Chapter One opens on a concrete event, not a setup list).
+□ Rules demonstrated before explained; every major decision has an in-chapter trigger.
+□ At most one new rule or character per chapter; backstory anchored in a scene or dialogue.
+□ Any causality/continuity violation was repaired before delivery.
 □ Artifacts were written to the project directory; intermediates were kept.
 □ Downstream tools were not called by this skill.
 ```
