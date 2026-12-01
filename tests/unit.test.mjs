@@ -14,6 +14,7 @@ import {
   runFfmpeg,
   toOutputItem, runninghubSubmit, generateTask, uploadTaskInput, downloadTaskOutput, checkBackend, freeBackend, interruptTask, DEFAULT_SPECS,
   runRenderSlot, renderConcurrencyLimit, buildChapterScriptMessages,
+  buildAssetPromptCacheKey, getCachedAssetPrompt, buildAssetPromptCache, optimizeAssetImagePrompt,
 } from '../lib/core/index.js';
 import { ratioToSize, imageSizeFor, IMAGE_RESOLUTIONS, videoSizeFor, ASSET_CATEGORIES, PROJECT_ASSET_SUBDIRS, filterReferenceImages, splitNovelIntoChapters, FALLBACK_CHAPTER_CHARS, isTruncatedText, classifyAgentMsg, watchdogStep, watchdogStallCheck, AGENT_WATCHDOG, inferVoiceBaseline, HW_PRESETS as SHARED_HW_PRESETS, isPresetWorkflows, presetModeOf, comfyBaseUrl, maskComfyBaseUrl, uploadMediaKind, UPLOAD_MAX_BYTES, SKILL_ZIP_MAX_BYTES, nameMatches, textMentions, isVariantAssetCategory, VARIANT_ASSET_CATEGORIES, isReferenceImageName, REFERENCE_IMAGE_EXTS, REFERENCE_IMAGE_MAX_BYTES } from '../lib/shared/index.js';
 import { parseFrontmatter, routeSkill, installSkillsFromZip, collectSkillReferences } from '../lib/agent/index.js';
@@ -1409,6 +1410,37 @@ test('generate: 主动查询——任务从 ComfyUI 队列消失则主动失败�
     );
   } finally {
     global.fetch = orig;
+  }
+});
+
+test('素材提示词 AI 改写：缓存签名随描述/名称变化，命中才复用', () => {
+  const asset = { id: 'a1', name: 'Sophie', category: 'character', description: 'red robe girl', params: {} };
+  const project = { id: 'p1', style: 'comic' };
+  const key1 = buildAssetPromptCacheKey({ asset, project });
+  assert.equal(buildAssetPromptCacheKey({ asset, project }), key1);
+  const cache = buildAssetPromptCache({ asset, project, cacheKey: key1, prompt: 'A girl in red', negative_prompt: 'blurry' });
+  const stored = { ...asset, params: { prompt_rewrite: cache } };
+  assert.deepEqual(getCachedAssetPrompt(stored, key1), { prompt: 'A girl in red', negative_prompt: 'blurry' });
+  assert.equal(getCachedAssetPrompt(stored, 'other-key'), null, '签名不符不能复用');
+  assert.notEqual(buildAssetPromptCacheKey({ asset: { ...asset, description: 'blue robe girl' }, project }), key1, '描述变化必须重算');
+  assert.notEqual(buildAssetPromptCacheKey({ asset, project: { ...project, style: 'noir' } }), key1, '风格变化必须重算');
+});
+
+test('素材提示词 AI 改写：LLM 返回结构化 JSON 时产出英文 prompt 与 negative_prompt', async () => {
+  const origFetch = global.fetch;
+  global.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({ prompt: 'Character turnaround sheet: a young woman in a red robe, Western facial features, head-and-shoulders close-up on the left, full-body front/side/back on the right', negative_prompt: 'blurry, extra fingers, plastic skin' }) } }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const r = await optimizeAssetImagePrompt({
+      llm: { baseUrl: 'https://api.example.test/v1', apiKey: 'x', model: 'm' },
+      asset: { id: 'a2', name: '红袍少女', category: 'character', description: '红袍少年' },
+      project: { id: 'p2', style: '' },
+    });
+    assert.match(r.prompt, /Character turnaround sheet/);
+    assert.match(r.negative_prompt, /extra fingers/);
+  } finally {
+    global.fetch = origFetch;
   }
 });
 

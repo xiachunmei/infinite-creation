@@ -166,8 +166,9 @@ export default function AssetsPage({ projectId, jobs = [], onRefresh, readOnly =
 
   async function regenImage(a, mode) {
     try {
-      await api.post('/api/projects/' + projectId + '/assets/' + a.id + '/generate', { mode: mode || 't2i' });
-      toast.success((mode === 'i2i' ? '已提交重新生成（图生图，基于现有图）' : '已提交生成图片') + '，稍后在「运行日志」查看进度');
+      const result = await api.post('/api/projects/' + projectId + '/assets/' + a.id + '/generate', { mode: mode || 't2i' });
+      const optimizedHint = result && result.optimized ? '，已按 image-prompt-writing 优化提示词' : '';
+      toast.success((mode === 'i2i' ? '已提交重新生成（图生图，基于现有图）' : '已提交生成图片') + optimizedHint + '，稍后在「运行日志」查看进度');
       load();
       onRefresh && onRefresh();
     } catch (e) {
