@@ -15,7 +15,7 @@ powershell -NoProfile -Command "foreach ($p in %STUDIO_PORT%,%BACKEND_PORT%) { $
 
 if errorlevel 1 (
   echo.
-  echo 停止失败，可在任务管理器中结束占用 4710 / 4610 端口的 node.exe
+  echo 停止失败，可在任务管理器中结束占用 4910 / 4909 端口的 node.exe
   pause
   exit /b 1
 )

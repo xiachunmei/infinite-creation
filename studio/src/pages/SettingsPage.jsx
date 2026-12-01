@@ -464,7 +464,7 @@ export default function SettingsPage({ onBack, publicMode = false }) {
                       }
                     />
                   </Field>
-                  <Field label="Agent 排队超时（分钟）" hint="等待空闲槽位超过该时长自动放弃，避免任务永久排队。">
+                  <Field label="Agent 排队超时（分钟）" hint="等待空闲 Agent 槽位超过该时长自动放弃，避免任务永久排队。">
                     <Input
                       type="number"
                       min={1}
@@ -475,9 +475,20 @@ export default function SettingsPage({ onBack, publicMode = false }) {
                       }
                     />
                   </Field>
+                  <Field label="视频槽位排队超时（分钟）" hint="章节任务等待空闲渲染槽位超过该时长自动放弃。留空则回退到「Agent 排队超时」。多章节串行时建议设为 1200 以上，避免睡一觉后队尾任务被判超时。">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={10080}
+                      value={String(cfg.generation?.videoQueueTimeoutMinutes ?? cfg.generation?.agentQueueTimeoutMinutes ?? 120)}
+                      onChange={(e) =>
+                        setCfg({ ...cfg, generation: { ...cfg.generation, videoQueueTimeoutMinutes: Math.max(1, Math.min(10080, Math.round(Number(e.target.value) || 120))) } })
+                      }
+                    />
+                  </Field>
                 </div>
                 <p className="m-0 text-[11px] leading-relaxed text-[var(--fg-4)]">
-                  超出的章节会显示「等待 Agent 槽位」，不会占用模型请求，也不会触发模型停滞看门狗。渲染仍由云端渲染队列按并发数控制。
+                  超出的章节会显示「等待 Agent 槽位」，不会占用模型请求，也不会触发模型停滞看门狗。「Agent 排队超时」管 Agent 会话排队，「视频槽位排队超时」管章节等待渲染槽位——两者独立；本地串行渲染时以后者为准。
                 </p>
               </Section>
 

@@ -1404,9 +1404,34 @@ test('generate: 主动查询——任务从 ComfyUI 队列消失则主动失败�
   };
   try {
     await assert.rejects(
-      generate('http://127.0.0.1:1', { n1: {} }, { timeoutMs: 10_000, pollMs: 2 }),
+      generate('http://127.0.0.1:1', { n1: {} }, { timeoutMs: 10_000, pollMs: 2, missingGraceMs: 0 }),
       /任务丢失/,
     );
+  } finally {
+    global.fetch = orig;
+  }
+});
+
+test('generate: 任务短暂失联后在宽限期内恢复，不误判为丢失', async () => {
+  const orig = global.fetch;
+  let polls = 0;
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/prompt')) return { ok: true, json: async () => ({ prompt_id: 'recover-1' }) };
+    if (u.includes('/history/')) {
+      // 前 3 次查不到产出，第 4 次恢复（模拟 ComfyUI 重启后 history 写回）
+      polls++;
+      return polls >= 4
+        ? { ok: true, json: async () => ({ 'recover-1': { status: { status_str: 'success' }, outputs: { 9: { images: [] } } } }) }
+        : { ok: true, json: async () => ({}) };
+    }
+    if (u.includes('/queue')) return { ok: true, json: async () => ({ queue_running: [], queue_pending: [] }) };
+    return { ok: true, json: async () => ({}) };
+  };
+  try {
+    const r = await generate('http://127.0.0.1:1', { n1: {} }, { timeoutMs: 10_000, pollMs: 2, missingGraceMs: 1000 });
+    assert.equal(r.prompt_id, 'recover-1', '宽限期内恢复应按成功返回');
+    assert.ok(polls >= 4, '应至少轮询到恢复那一次');
   } finally {
     global.fetch = orig;
   }
