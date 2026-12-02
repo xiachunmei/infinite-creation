@@ -93,21 +93,6 @@ export default function SurveyPrompt({ launch }) {
           <li>使用中遇到的问题与不方便的地方</li>
           <li>对界面交互、生成效果的反馈建议</li>
         </ul>
-
-        <a
-          className="m-0 break-all text-[11.5px] text-[var(--fg-4)] underline decoration-[var(--line-strong)] underline-offset-2 transition-colors hover:text-[var(--accent)]"
-          href={SURVEY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {SURVEY_URL}
-        </a>
-
-        {launch ? (
-          <p className="m-0 text-[11.5px] text-[var(--fg-4)]">
-            首次启动：{formatTime(launch.firstLaunchAt)} · 本次是第 {launch.launchCount} 次启动
-          </p>
-        ) : null}
       </div>
     </Modal>
   );

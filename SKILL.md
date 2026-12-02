@@ -49,12 +49,11 @@ cd infinite-creation
 pnpm install
 pnpm run install:skills  # optional: fetch official MiniMax-H3 skills; offline snapshot included
 
-cp config.example.json config.json   # set llm.apiKey and comfyui.baseUrl
-pnpm run dev                          # Studio: backend 4610 + frontend 4710, http://127.0.0.1:4710
-pnpm run dev:background
-pnpm run dev:classic                  # classic UI: single port 4600
-pnpm test
-curl http://127.0.0.1:4610/api/health # expect {"ok":true}
+cp config.example.json config.json   # 填 llm.apiKey 与 comfyui.baseUrl
+pnpm run dev                          # 开发调试：前台启动统一服务（端口 4600，实时日志），打开 http://127.0.0.1:4600
+./start-studio-prod.sh                # 日常使用：生产一键启动（Windows：start-studio-prod.bat），打开 http://127.0.0.1:4710
+pnpm test                             # 单元测试
+curl http://127.0.0.1:4610/api/health # 期望 {"ok":true}（start-studio-prod 启动后的后端）
 ```
 
 ### Troubleshooting
