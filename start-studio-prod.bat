@@ -3,20 +3,15 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set "BACKEND_PORT=4909"
-set "STUDIO_PORT=4910"
-set "NEXT_DIST_DIR=.next-studio"
+rem 统一服务端口（页面与 API 同端口），可用 PORT 环境变量覆盖
+if "%PORT%"=="" set "PORT=4909"
 rem 长任务（Agent + 多候选渲染）内存峰值较高，避免默认 4GB 堆直接 OOM
 set "NODE_OPTIONS=--max-old-space-size=8192"
 set "HOST=0.0.0.0"
-set "STUDIO_BACKEND=http://127.0.0.1:4909"
-set "LOG_DIR=%~dp0studio\logs"
-set "BACKEND_LOG=%~dp0logs\studio-backend.log"
-set "STUDIO_LOG=%~dp0studio\logs\studio-preview.log"
+set "LOG_DIR=%~dp0logs"
+set "PROD_LOG=%~dp0logs\studio-prod.log"
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
-if not exist "%~dp0logs" mkdir "%~dp0logs" >nul 2>&1
-if not exist "%~dp0.build-home" mkdir "%~dp0.build-home" >nul 2>&1
 
 echo ============================================
 echo   infinite-creation Studio 生产模式
@@ -56,42 +51,24 @@ if not "!BUILD_RC!"=="0" goto :build_fail
 
 :skip_build
 set "NODE_ENV=production"
-set "PORT=%BACKEND_PORT%"
 
-echo [3/4] 检查后端 !BACKEND_PORT!（生产模式）...
-powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort !BACKEND_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
-if errorlevel 1 goto :start_backend
-echo 后端 !BACKEND_PORT! 已在运行，跳过启动。
-goto :p_studio
-
-:start_backend
-echo 正在启动后端 !BACKEND_PORT!...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'node.exe' -ArgumentList 'server.js' -WorkingDirectory '%~dp0' -RedirectStandardOutput '!BACKEND_LOG!' -RedirectStandardError '%~dp0logs\studio-backend.err.log' -WindowStyle Hidden"
-powershell -NoProfile -Command "$d=(Get-Date).AddSeconds(120); while((Get-Date) -lt $d){ if (Get-NetTCPConnection -LocalPort !BACKEND_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1" >nul 2>&1
-if errorlevel 1 goto :backend_timeout
-
-:p_studio
-set "STUDIO_PORT=%STUDIO_PORT%"
-echo [4/4] 启动 Studio 静态预览 !STUDIO_PORT!...
-powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort !STUDIO_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
+echo [2/3] 启动统一服务 !PORT!（生产模式）...
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort !PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
 if not errorlevel 1 goto :show
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c pnpm --filter studio preview' -WorkingDirectory '%~dp0' -RedirectStandardOutput '!STUDIO_LOG!' -RedirectStandardError '%~dp0studio\logs\studio-preview.err.log' -WindowStyle Hidden"
-powershell -NoProfile -Command "$d=(Get-Date).AddSeconds(60); while((Get-Date) -lt $d){ if (Get-NetTCPConnection -LocalPort !STUDIO_PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1" >nul 2>&1
-if errorlevel 1 goto :studio_timeout
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'node.exe' -ArgumentList 'server.js' -WorkingDirectory '%~dp0' -RedirectStandardOutput '!PROD_LOG!' -RedirectStandardError '%~dp0logs\studio-prod.err.log' -WindowStyle Hidden"
+powershell -NoProfile -Command "$d=(Get-Date).AddSeconds(120); while((Get-Date) -lt $d){ if (Get-NetTCPConnection -LocalPort !PORT! -State Listen -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1" >nul 2>&1
+if errorlevel 1 goto :start_timeout
+goto :show
 
 :show
+echo [3/3] 完成
 echo.
-echo   Studio（生产模式）
-echo   http://127.0.0.1:!STUDIO_PORT!
-echo   局域网：http://[本机内网IP]:!STUDIO_PORT!
-echo.
-echo   后端
-echo   http://127.0.0.1:!BACKEND_PORT!
-echo   局域网：http://[本机内网IP]:!BACKEND_PORT!
+echo   Studio（生产模式，页面 + API 同端口）
+echo   http://127.0.0.1:!PORT!
+echo   局域网：http://[本机内网IP]:!PORT!
 echo.
 echo   日志
-echo   !BACKEND_LOG!
-echo   !STUDIO_LOG!
+echo   !PROD_LOG!
 echo.
 echo 停止服务请运行 stop-studio.bat
 goto :done
@@ -108,12 +85,8 @@ goto :fail
 echo [错误] 构建失败，请查看上方输出
 goto :fail
 
-:backend_timeout
-echo [错误] 后端 120 秒内未启动，请查看 logs\studio-backend.log
-goto :fail
-
-:studio_timeout
-echo [错误] Studio 60 秒内未启动，请查看 studio\logs\studio-preview.log
+:start_timeout
+echo [错误] 服务 120 秒内未启动，请查看 logs\studio-prod.err.log
 goto :fail
 
 :fail
