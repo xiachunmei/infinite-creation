@@ -32,11 +32,7 @@ echo 已跳过编译，使用现有构建产物启动。
 goto :skip_build
 
 :do_build
-echo [1/4] 构建 Studio 前端...
-call pnpm --filter studio build
-if errorlevel 1 goto :build_fail
-
-echo [2/4] 构建 Next 后端（生产）...
+echo [1/3] 构建 Next 后端（生产）...
 rem Next file tracing globs the user home; Windows Application Data can fail the build.
 rem Point HOME/USERPROFILE to a local temp dir only during build, then restore.
 set "OLD_HOME=%HOME%"
