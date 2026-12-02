@@ -21,13 +21,26 @@ Before voice design, the character asset must carry an English `voice_desc`: gen
 
 ## `text` (narration sample · short self-introduction)
 
-Write one colloquial English self-introduction of about **8–15 words (~5 seconds)** that fits the character's tone. Example: `Hi, I'm Sophie. I love quiet afternoons and warm light.`
+Write one colloquial English self-introduction of about **8–15 words (~5 seconds)** that fits the character's tone. Example: `Hi, I'm Sophie. I love quiet afternoons and warm light.` The wording itself must carry personality (word choice, rhythm, attitude), not just neutral information — a stern housekeeper and a teasing friend introduce themselves in visibly different English.
 
 Do not paste a long speech, plot summary, or description. Overlong text produces an overlong voice sample.
 
 ## `voice_description` (voice description · no length limit)
 
 Describe the target voice in English in as much detail as needed: gender + age group + timbre (bright / deep / hoarse / clear / warm) + pace + emotional tone + accent/style. Example: `young adult male, deep and gentle voice, slow pace, calm bookish tone with a faint hint of amusement`.
+
+### Personality-driven voice (hard — generic voices are a failure)
+
+A voice must sound like **this character**, not a generic demographic. Derive the voice from the character's personality, role, and emotional baseline (from `bible.md` and the asset `description`), and write concrete, audible behaviors across these dimensions:
+
+- **Timbre & texture:** bright / deep / breathy / reedy / raspy / resonant / nasal / hollow / hoarse — name the physical quality, not just "nice voice".
+- **Pace & rhythm:** fast / clipped / unhurried / deliberate / trailing off; where the character pauses, rushes, or draws out a word.
+- **Articulation & accent:** crisp consonants / mumbled / over-precise / city-casual / old-fashioned drawl / bureaucratic nasal edge; keep it consistent with the character's background.
+- **Emotional baseline & attitude:** the default stance the character speaks from (wry, wary, officious, warm, haunted, stern, teasing) and how it leaks into the voice even in neutral lines.
+- **Signature vocal habits:** e.g. a dry sniff of disapproval, a nervous half-laugh, an echo that lags behind a ghost's words, a salesman's courteous upward inflection, a child's wary whisper. These are what make two young women sound distinct.
+- **Spectral / non-human texture:** for ghosts and non-humans, describe the specific effect (hollow echo, cool airy layer, metallic resonance) — never just "ghost voice".
+
+Bad: `young adult female, clear voice`. Good: `young adult female, clear dry contralto, medium pace with a slight delay before replies, low-key and faintly tired, natural American accent, a wry half-smile audible in the tone, sarcasm tucked under otherwise polite words`.
 
 ## Output and tool usage
 

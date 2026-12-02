@@ -76,7 +76,7 @@ Common layers:
 - `dialogue`: handle relationship pressure, character voice, information embedding, and dialogue edge. Stage: dialogue.
 - `chapter_ending`: handle ending pull, aftertaste, re-hook, and next-chapter handoff. Stage: chapter closure.
 - `anti_ai_voice`: remove empty summary, cliché atmosphere, expository dialogue, and a single uniform voice. Stage: style constraint.
-- `consistency_review`: recheck six kinds of consistency plus every Causality and Continuity Hard Rule, and block any chapter that fails them from delivery. Stage: final gate.
+- `consistency_review`: recheck six kinds of consistency plus every Causality and Continuity Hard Rule and every Writing Style Hard Rule, and block any chapter that fails them from delivery. Stage: final gate.
 
 ## Module relationships
 
@@ -109,6 +109,16 @@ These are hard gates, not suggestions. A chapter that violates any of them must 
 3. **Triggered decisions.** Every major protagonist decision (taking a case, staying, forgiving, and so on) must have a trigger event inside the same chapter. A sudden realization with no on-page trigger is forbidden.
 4. **New-element budget.** Each chapter may introduce at most one new rule or one new character. Introducing more than one in a single chapter is forbidden; split the chapter instead.
 5. **Scene-anchored backstory.** Backstory (debt, estrangement, childhood, and so on) must be attached to a concrete scene or dialogue at least once. Summarizing it in a one-sentence list is forbidden.
+
+## Writing Style Hard Rules
+
+These rules override any style preference when they conflict. A chapter that violates any of them must be repaired before delivery; `consistency_review` blocks delivery until every rule passes.
+
+1. **No novel filler.** Forbidden: setting description longer than one sentence; descriptions of a character's inner thoughts; reported thought such as "he thought" or "she realized"; emotional summary paragraphs ("in that moment she understood…"); atmosphere unrelated to the plot.
+2. **One job per sentence.** Each sentence does exactly one of three things: convey information, advance an action, or create a hook. Split any sentence doing two or more..
+3. **Backstory through dialogue or action only.** Reveal background exclusively through dialogue or visible action. Narration inserts and "as you know" exposition are forbidden.
+4. **Scene labels for changes.** Mark a new character entrance, a location change, or a time jump with a single scene-label line `[Scene N | Time | Location]`. Never write a transition paragraph.
+5. **VO lines.** If narration or inner voice must be kept, put it on its own line prefixed with `VO:` and cap each line at 25 words.
 
 ## Chapter drafting
 
@@ -145,7 +155,7 @@ Never deliver a finished chapter directly. Call `consistency_review` and check s
 
 If any two are unstable, return to the relevant module and repair before delivery.
 
-Delivery gate: in addition to the six consistency checks, verify every Causality and Continuity Hard Rule above. A chapter with a missing bridge opening, a rule explained before demonstration, an untriggered decision, more than one new rule/character, or list-style backstory is blocked. Return to the relevant module and repair before delivery; never deliver a chapter that fails this gate.
+Delivery gate: in addition to the six consistency checks, verify every Causality and Continuity Hard Rule and every Writing Style Hard Rule above. A chapter with a missing bridge opening, a rule explained before demonstration, an untriggered decision, more than one new rule/character, list-style backstory, internal monologue, stacked emotion adjectives, over-long sentences or paragraphs, or a missing scene label is blocked. Return to the relevant module and repair before delivery; never deliver a chapter that fails this gate.
 
 ## De-AI-voice
 

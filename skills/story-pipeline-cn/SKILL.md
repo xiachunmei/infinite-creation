@@ -85,6 +85,15 @@ These are hard gates, not suggestions. A script or storyboard that violates any 
 - **D · New-element budget.** At most one new rule or one new character per chapter/episode; exceeding the budget requires splitting the chapter.
 - **E · Scene-anchored backstory.** Backstory must appear in a concrete scene or dialogue, never as a one-sentence list or title card.
 
+## Writing Style Hard Rules (video adaptation, all modes A/B/C)
+
+- **Camera-visible only:** actions, facial expressions, dialogue, and visible picture. No internal monologue, stacked emotion adjectives, abstract lyricism, or plot-irrelevant atmosphere.
+- **No novel filler:** setting description at most one sentence; no inner-thought description, reported thought ("he thought" / "she realized"), or emotional summary paragraphs.
+- **One job per sentence:** information / action / hook — pick one. At most 3 sentences per paragraph and 20 words per sentence.
+- **Backstory through dialogue or action only;** no "as you know" narration inserts.
+- **Scene labels:** mark a new character entrance, location change, or time jump with a single `[Scene N | Time | Location]` line, never a transition paragraph.
+- **VO lines:** keep essential narration or inner voice on its own `VO:` line, at most 25 words.
+
 ## Triggers
 
 - **Novel → script:** novel to script, adapt a novel, literary script, screenplay adaptation.
@@ -117,6 +126,9 @@ These are hard gates, not suggestions. A script or storyboard that violates any 
 □ Rules demonstrated before explained; every major decision has an in-chapter trigger.
 □ At most one new rule or character per chapter; backstory anchored in a scene or dialogue.
 □ Any causality/continuity violation was repaired before delivery.
+□ Camera-visible writing only; no inner thought, reported thought, or emotion summary.
+□ One job per sentence; ≤3 sentences per paragraph and ≤20 words per sentence.
+□ Scene labels for entrances/location/time changes; backstory in dialogue or action only; VO: lines ≤25 words.
 □ Artifacts were written to the project directory; intermediates were kept.
 □ Downstream tools were not called by this skill.
 ```

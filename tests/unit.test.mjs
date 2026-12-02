@@ -15,6 +15,8 @@ import {
   toOutputItem, runninghubSubmit, generateTask, uploadTaskInput, downloadTaskOutput, checkBackend, freeBackend, interruptTask, DEFAULT_SPECS,
   runRenderSlot, renderConcurrencyLimit, buildChapterScriptMessages,
   buildAssetPromptCacheKey, getCachedAssetPrompt, buildAssetPromptCache, optimizeAssetImagePrompt,
+  needsPipelinePromptExpansion, buildPipelinePromptCacheKey,
+  characterBibleBlock, buildVoiceCacheKey, getCachedVoicePrompt, buildVoiceRewriteCache, optimizeCharacterVoice,
 } from '../lib/core/index.js';
 import { ratioToSize, imageSizeFor, IMAGE_RESOLUTIONS, videoSizeFor, ASSET_CATEGORIES, PROJECT_ASSET_SUBDIRS, filterReferenceImages, splitNovelIntoChapters, FALLBACK_CHAPTER_CHARS, isTruncatedText, classifyAgentMsg, watchdogStep, watchdogStallCheck, AGENT_WATCHDOG, inferVoiceBaseline, HW_PRESETS as SHARED_HW_PRESETS, isPresetWorkflows, presetModeOf, comfyBaseUrl, maskComfyBaseUrl, uploadMediaKind, UPLOAD_MAX_BYTES, SKILL_ZIP_MAX_BYTES, nameMatches, textMentions, isVariantAssetCategory, VARIANT_ASSET_CATEGORIES, isReferenceImageName, REFERENCE_IMAGE_EXTS, REFERENCE_IMAGE_MAX_BYTES } from '../lib/shared/index.js';
 import { parseFrontmatter, routeSkill, installSkillsFromZip, collectSkillReferences, buildNovelSystemPrompt, buildNovelTaskPrompt } from '../lib/agent/index.js';
@@ -326,7 +328,7 @@ test('getSpecForKind: 可按 hardware.mode 选规格（amd → GGUF）', () => {
   assert.equal(getSpecForKind({ hardware: { mode: 'amd' } }, 'i2i').id, 'qwen_image_2_1_i2i_gguf');
   assert.equal(getSpecForKind({ hardware: { mode: 'amd' } }, 'r2v').id, 'minimax_h3_r2v_gguf');
   assert.equal(getSpecForKind({ hardware: { mode: 'amd' } }, 'tts').id, 'qwen3_tts_voice_design');
-  assert.equal(getSpecForKind({ hardware: { mode: 'nvidia' } }, 't2i').id, 'krea2_hyperreal_t2i');
+  assert.equal(getSpecForKind({ hardware: { mode: 'nvidia' } }, 't2i').id, 'qwen_image_2_1_t2i_api');
 });
 
 test('resolveHardwareConfig: 模式切换工作流预设与显存释放默认值', () => {
@@ -2059,4 +2061,133 @@ test('tool schemas: script and storyboard descriptions carry the continuity cont
     assert.match(byName[name] || '', /Chapter One/, name + ' must keep the first-chapter exception');
   }
   assert.match(byName.novel_list_chapters || '', /ending/, 'novel_list_chapters must expose the previous ending');
+});
+
+const STYLE_RULE_MARKERS = [
+  'CAMERA-VISIBLE ONLY',
+  'NO NOVEL FILLER',
+  'ONE JOB PER SENTENCE',
+  'HARD LENGTH LIMITS',
+  'BACKSTORY THROUGH DIALOGUE OR ACTION ONLY',
+  'SCENE LABELS FOR CHANGES',
+  'VO LINES',
+];
+
+test('流水线素材提示词扩写：只挑缺/过短 prompt，跳过用户锁定/上传/已出图', () => {
+  const base = { category: 'character', name: 'Eva', description: 'a detective', prompt: '' };
+  assert.equal(needsPipelinePromptExpansion(base), true, '缺 prompt 需要扩写');
+  assert.equal(needsPipelinePromptExpansion({ ...base, prompt: 'beautiful woman in a dress' }), true, '一句话 prompt 需要扩写');
+  assert.equal(needsPipelinePromptExpansion({ ...base, prompt: Array(30).fill('word').join(' ') }), false, '30 词以上视为已扩写');
+  assert.equal(needsPipelinePromptExpansion({ ...base, prompt_locked: 1, prompt: 'short' }), false, '用户锁定的 prompt 不覆盖');
+  assert.equal(needsPipelinePromptExpansion({ ...base, source: 'uploaded' }), false, '上传素材不覆盖');
+  assert.equal(needsPipelinePromptExpansion({ ...base, image_path: 'assets/x.png', status: 'done' }), false, '已出图不重做');
+  assert.equal(needsPipelinePromptExpansion({ ...base, category: 'voice' }), false, '非图片类不处理');
+});
+
+test('音色扩写：从 bible 精确截取角色档案（含完整 Voice 行）', () => {
+  const bible = '# Bible\n## Poppy Q (protagonist)\nAppearance: auburn hair.\nVoice: clear dry voice; wry, medium pace, sarcasm underneath.\n\n## Wren (ghost)\nAppearance: pale.\nVoice: soft wistful, quiet dreamy tone.\n';
+  const poppy = characterBibleBlock(bible, 'Poppy');
+  assert.match(poppy, /## Poppy Q/);
+  assert.match(poppy, /sarcasm underneath/);
+  assert.ok(!poppy.includes('Wren'), '不能把下一个角色带进来');
+  assert.equal(characterBibleBlock(bible, 'Nobody'), '');
+});
+
+test('音色扩写缓存：性格/档案变化即失效，命中才复用', () => {
+  const asset = { name: 'Poppy', description: 'wry innkeeper', voice_desc: 'young adult female, clear dry voice' };
+  const project = { style: 'medieval' };
+  const block = '## Poppy\nVoice: wry.';
+  const key = buildVoiceCacheKey({ asset, project, bibleBlock: block });
+  assert.equal(buildVoiceCacheKey({ asset, project, bibleBlock: block }), key);
+  assert.notEqual(buildVoiceCacheKey({ asset: { ...asset, voice_desc: 'warm voice' }, project, bibleBlock: block }), key);
+  assert.notEqual(buildVoiceCacheKey({ asset, project, bibleBlock: '## Poppy\nVoice: cheerful.' }), key);
+  const rewrite = buildVoiceRewriteCache({ asset, project, cacheKey: key, text: "Hi, I'm Poppy.", voice_description: 'young adult female, dry wry contralto' });
+  assert.deepEqual(getCachedVoicePrompt({ params: { voice_prompt_rewrite: rewrite } }, key), { text: "Hi, I'm Poppy.", voice_description: 'young adult female, dry wry contralto' });
+  assert.equal(getCachedVoicePrompt({ params: { voice_prompt_rewrite: rewrite } }, 'other'), null);
+});
+
+test('音色扩写：LLM 返回性格化英文音色与自我介绍', async () => {
+  const origFetch = global.fetch;
+  global.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({
+      text: "Hi, I'm Poppy. Try not to haunt the kitchen.",
+      voice_description: 'young adult female, clear dry low contralto, medium pace with a faint pause before replies, natural American accent, wry and faintly tired, sarcasm tucked under polite words',
+    }) } }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const r = await optimizeCharacterVoice({
+      llm: { baseUrl: 'https://api.example.test/v1', apiKey: 'x', model: 'm' },
+      asset: { name: 'Poppy', description: 'wry innkeeper', voice_desc: 'young adult female, clear dry voice' },
+      project: { style: 'medieval' },
+      bible: '## Poppy\nVoice: wry, medium pace, sarcasm underneath.',
+    });
+    assert.match(r.text, /Poppy/);
+    assert.match(r.voice_description, /young adult female/);
+    assert.match(r.voice_description, /wry/);
+    const words = r.text.trim().split(/\s+/).length;
+    assert.ok(words >= 8 && words <= 15, 'intro should be 8–15 words, got ' + words);
+  } finally {
+    global.fetch = origFetch;
+  }
+});
+
+test('流水线缓存签名包含 prompt：Agent 改过提示词后不会误命中旧扩写', () => {
+  const project = { style: 'noir' };
+  const a = { category: 'scene', name: 'Alley', description: 'rainy alley', prompt: 'dark street' };
+  const key = buildPipelinePromptCacheKey({ asset: a, project });
+  assert.equal(buildPipelinePromptCacheKey({ asset: a, project }), key);
+  assert.notEqual(buildPipelinePromptCacheKey({ asset: { ...a, prompt: 'neon street' }, project }), key);
+  assert.notEqual(buildPipelinePromptCacheKey({ asset: { ...a, description: 'sunny alley' }, project }), key);
+});
+
+test('buildNovelSystemPrompt: no dangling module-reference instruction (skill loading loop)', () => {
+  const system = buildNovelSystemPrompt({ ctx: { project: { name: 'T', idea: 'I' }, cfg: {} } });
+  assert.ok(!system.includes('references/modules/'), 'must not tell the agent to load nonexistent module README files');
+  assert.match(system, /Do NOT call skill_reference for module README files/);
+});
+
+test('buildNovelSystemPrompt: carries all video-adaptation style hard rules', () => {
+  const system = buildNovelSystemPrompt({ ctx: { project: { name: 'T', idea: 'I' }, cfg: {} } });
+  assert.match(system, /\[WRITING STYLE HARD RULES — FOR VIDEO ADAPTATION/);
+  for (const marker of STYLE_RULE_MARKERS) {
+    assert.ok(system.includes(marker), 'system prompt must include ' + marker);
+  }
+  assert.match(system, /\[Scene N \| Time \| Location\]/);
+  assert.match(system, /`VO:`/);
+  assert.match(system, /20 words per sentence/);
+  assert.match(system, /25 words/);
+});
+
+test('buildNovelTaskPrompt: style rules apply to prose steps only', () => {
+  const ctx = { projectId: '__test_style_none__', project: { name: 'T', idea: 'I' } };
+  for (const step of ['write', 'extend', 'start']) {
+    const prompt = buildNovelTaskPrompt({ ctx, step });
+    assert.match(prompt, /\[WRITING STYLE HARD RULES — FOR VIDEO ADAPTATION\]/, step + ' must carry style rules');
+    assert.match(prompt, /camera-visible/, step + ' must require camera-visible prose');
+    assert.match(prompt, /\[Scene N \| Time \| Location\]/, step + ' must require scene labels');
+    assert.match(prompt, /`VO:`/, step + ' must define VO lines');
+    assert.match(prompt, /20 words/, step + ' must cap sentence length');
+    assert.match(prompt, /25 words/, step + ' must cap VO length');
+  }
+  for (const step of ['outline', 'chapters']) {
+    const prompt = buildNovelTaskPrompt({ ctx, step });
+    assert.ok(!prompt.includes('[WRITING STYLE HARD RULES'), step + ' must not carry prose style rules');
+  }
+});
+
+test('buildChapterScriptMessages: carries the video-adaptation style contract', () => {
+  const msgs = buildChapterScriptMessages({ chapterTitle: 'Chapter 2', novel: 'Body', mode: 'generate' });
+  assert.match(msgs[0].content, /STYLE HARD RULES \(video adaptation\)/);
+  for (const marker of ['camera-visible', 'internal monologue', 'one sentence', '20 words', '3 sentences', '`VO:`', '25 words', '[Scene N | Time | Location]']) {
+    assert.ok(msgs[0].content.includes(marker), 'script style contract must include ' + marker);
+  }
+});
+
+test('tool schemas: script and storyboard descriptions carry the style contract', () => {
+  const byName = Object.fromEntries(TOOL_DEFINITIONS.map((t) => [t.function.name, t.function.description]));
+  for (const name of ['set_chapter_script', 'set_storyboard']) {
+    assert.match(byName[name] || '', /Style contract \(hard\)/, name + ' must carry style contract');
+    assert.match(byName[name] || '', /\[Scene N \| Time \| Location\]/, name + ' must preserve scene labels');
+    assert.match(byName[name] || '', /`VO:`/, name + ' must preserve VO lines');
+  }
 });
