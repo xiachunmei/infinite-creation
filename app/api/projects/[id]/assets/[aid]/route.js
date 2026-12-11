@@ -43,9 +43,14 @@ export async function PATCH(req, { params }) {
   const patch = {};
   for (const k of EDITABLE_FIELDS) if (body[k] !== undefined) patch[k] = body[k];
   // 这是「用户在素材库里手动改」的唯一入口：保存的提示词要加锁（prompt_locked），
-  // 让 LLM 阶段的 update_asset 不得覆盖它——用户改的提示词必须真的生效。
-  // 清空提示词（保存空串）等于解锁：之后允许 LLM 重新写。
-  if (patch.prompt !== undefined) patch.prompt_locked = String(patch.prompt).trim() ? 1 : 0;
+  // 让 LLM 阶段的 update_asset / 音色阶段的 LLM 扩写都不得覆盖它——用户改的提示词必须真的生效。
+  // 画面 prompt 与音色 voice_desc 共用这把锁：任一留有手写内容即锁定，两者都清空才解锁。
+  // 旧逻辑只在改 prompt 时加锁，导致「只保存 voice_desc」的音色提示词没锁、一跑音色阶段就被重写。
+  if (patch.prompt !== undefined || patch.voice_desc !== undefined) {
+    const finalPrompt = patch.prompt !== undefined ? patch.prompt : a.prompt;
+    const finalVoice = patch.voice_desc !== undefined ? patch.voice_desc : a.voice_desc;
+    patch.prompt_locked = (String(finalPrompt).trim() || String(finalVoice).trim()) ? 1 : 0;
+  }
   return withWriteContext('PATCH /api/projects/:id/assets/:aid', async () => {
     try {
       return NextResponse.json(Assets.update(aid, patch));

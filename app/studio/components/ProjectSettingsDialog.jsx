@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { STYLE_CUSTOM, resolveStyle, splitStyle, VIDEO_RESOLUTION_CUSTOM, IMAGE_RESOLUTION_ITEMS } from '../lib/shared.js';
+import { STYLE_CUSTOM, resolveStyle, splitStyle, VIDEO_RESOLUTION_CUSTOM, IMAGE_RESOLUTION_ITEMS, DRAMA_MARKET_ITEMS, DEFAULT_DRAMA_MARKET } from '../lib/shared.js';
 import { RESOLUTION_SELECT_ITEMS, RATIO_SELECT_ITEMS } from './visuals.jsx';
 import { Button, Field, Input, Select, Switch } from './ui.jsx';
 import { FormSection, Modal } from './overlays.jsx';
@@ -10,6 +10,7 @@ import StylePicker from './StylePicker.jsx';
 export default function ProjectSettingsDialog({ open, onOpenChange, project, onSaved }) {
   const toast = useToast();
   const [name, setName] = useState('');
+  const [dramaMarket, setDramaMarket] = useState(DEFAULT_DRAMA_MARKET);
   const [styleSel, setStyleSel] = useState('');
   const [customStyle, setCustomStyle] = useState('');
   const [res, setRes] = useState('480P');
@@ -20,12 +21,14 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
   const [enableBgm, setEnableBgm] = useState(true);
   const [enableSub, setEnableSub] = useState(true);
   const [autoScript, setAutoScript] = useState(true);
+  const [autoRegenerateOnStyleChange, setAutoRegenerateOnStyleChange] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open || !project) return;
     const init = splitStyle(project.style);
     setName(project.name || '');
+    setDramaMarket(project.drama_market || DEFAULT_DRAMA_MARKET);
     setStyleSel(init.sel);
     setCustomStyle(init.custom);
     setRes(project.video_resolution || '480P');
@@ -36,6 +39,7 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
     setEnableBgm(project.enable_bgm !== false);
     setEnableSub(project.enable_subtitles !== false);
     setAutoScript(project.auto_script !== false);
+    setAutoRegenerateOnStyleChange(project.auto_regenerate_on_style_change === true);
   }, [open, project]);
 
   async function save() {
@@ -43,6 +47,7 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
     try {
       await api.patch('/api/projects/' + project.id, {
         name: name.trim(),
+        drama_market: dramaMarket,
         style: resolveStyle(styleSel, customStyle),
         video_resolution: res,
         video_aspect_ratio: ratio,
@@ -52,6 +57,7 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
         enable_bgm: enableBgm,
         enable_subtitles: enableSub,
         auto_script: autoScript,
+        auto_regenerate_on_style_change: autoRegenerateOnStyleChange,
       });
       toast.success('项目设置已保存');
       onOpenChange(false);
@@ -85,6 +91,12 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
         <FormSection index="01" title="基本信息">
           <Field label="项目名" required>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field
+            label="市场模式"
+            hint="国内剧：小说/剧本/对白/TTS/分镜镜头与时间轴用中文，视频与图片提示词用英文（台词仍为中文）并采用东亚审美；海外剧：沿用英文故事与欧美审美。切换后按下方开关决定是否重出已有素材。"
+          >
+            <Select value={dramaMarket} onChange={setDramaMarket} items={DRAMA_MARKET_ITEMS} />
           </Field>
           <Field label="画面风格">
             <StylePicker value={styleSel} onChange={(style) => setStyleSel(style)} />
@@ -146,6 +158,14 @@ export default function ProjectSettingsDialog({ open, onOpenChange, project, onS
           >
             <Select value={imageRes} onChange={setImageRes} items={IMAGE_RESOLUTION_ITEMS} />
           </Field>
+          <div className="flex flex-col gap-3 pt-1">
+            <Switch
+              checked={autoRegenerateOnStyleChange}
+              onChange={setAutoRegenerateOnStyleChange}
+              label="画风变更自动重出图与音色"
+              hint="开启后，仅当保存时画面风格真的变了，才把已有角色/场景/道具图和音色样本标记为待重做；不会删除文件，也不会自动启动任务，下次手动跑「资产图」「音色」阶段即可按新画风重做。"
+            />
+          </div>
         </FormSection>
       </div>
     </Modal>

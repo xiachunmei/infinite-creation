@@ -76,7 +76,7 @@ Common layers:
 - `dialogue`: handle relationship pressure, character voice, information embedding, and dialogue edge. Stage: dialogue.
 - `chapter_ending`: handle ending pull, aftertaste, re-hook, and next-chapter handoff. Stage: chapter closure.
 - `anti_ai_voice`: remove empty summary, cliché atmosphere, expository dialogue, and a single uniform voice. Stage: style constraint.
-- `consistency_review`: recheck six kinds of consistency plus every Causality and Continuity Hard Rule and every Writing Style Hard Rule, and block any chapter that fails them from delivery. Stage: final gate.
+- `consistency_review`: recheck six kinds of consistency plus every Hook and Momentum Hard Rule, every Short-Video Adaptation Hard Rule, every Causality and Continuity Hard Rule, and every Writing Style Hard Rule, and block any outline or chapter that fails them from delivery. Stage: final gate.
 
 ## Module relationships
 
@@ -100,6 +100,29 @@ Call `volume_outline` for weak golden-three-chapter momentum, unclear volume-one
 
 Long web fiction requires chapter outlines. Without them, subplots bloat, worldbuilding inflates, chapter endings weaken, and continuation hooks disappear.
 
+## Hook and Momentum Hard Rules (no slow burn, no drag)
+
+These are hard gates, not suggestions. The finished novel is source material that another writer will adapt into a script, so every layer must carry readable conflict, forward pull, and scene-anchored material. `consistency_review` blocks any outline or chapter that fails them.
+
+1. **First-paragraph ignition.** Chapter One must open on a concrete anomaly, conflict, threat, or irreversible event in its first paragraph — never on routine, waking up, travel, atmosphere, setting lists, rules, or backstory. The protagonist's goal, the blocker, and the book's selling point must be visible in Chapter One. Every later chapter opens mid-consequence and raises a question in its first paragraph.
+2. **Golden three chapters.** By the end of Chapter 3 the main story engine must be running and at least one promise from the premise must be visibly paid off. Chapter 2 must escalate the Chapter 1 hook instead of explaining it; Chapter 3 must land a first major consequence and open a larger question. No subplot, romance side-line, worldbuilding tour, or slow setup before Chapter 3 is complete.
+3. **Irreversible change per chapter.** Every chapter must land at least one irreversible change: a decision with consequence, a loss, a reveal, a new threat, or a broken relationship. A chapter that only travels, prepares, describes, remembers, or waits is forbidden; merge it into an adjacent chapter instead.
+4. **Ending hook.** Every chapter must end on a hook that raises a new question, raises the stakes, reverses an expectation, or leaves an action unresolved. A purely emotional or atmospheric ending, or a fully resolved and quiet ending, is forbidden. Stage the hook as a visible or spoken beat, never an internal realization.
+5. **Adaptation source material.** Write every chapter so another writer can adapt it directly into a script without inventing plot. Plot-critical information arrives through dialogue or visible action; every chapter carries at least one camera-visible confrontation with dialogue or physical opposition; keep `[Scene N | Time | Location]` labels so scenes split directly. Never make the reader depend on prose-only narration to follow cause and effect.
+
+## Short-Video Adaptation Hard Rules
+
+These are hard gates for source material that will be cut into short-form episodes. `consistency_review` blocks any outline or chapter that fails them; payoffs, hook accounting, and shootable budgets must be planned before prose, not retrofitted at the script stage.
+
+1. **Suppression-release payoff.** Every chapter must contain one complete payoff chain: the protagonist is pressed or humiliated, takes visible counteraction, and a consequence lands with a witness reacting. A payoff with no prior suppression, a payoff immediately reversed, or a chapter whose only movement is information is forbidden. The first three chapters must include at least one small payoff, and payoff intensity must rise across them.
+2. **Hook type ledger.** Label every chapter outline's ending hook with exactly one type: suspense, reversal, emotion, information, or crisis. The same type may not end three consecutive chapters. The next chapter must give new information about the previous hook or partially pay it off in its opening scenes; a hook resolved in seconds, ignored, or replaced by an unrelated hook is forbidden.
+3. **Open-loop ledger.** Maintain `memory/foreshadowing.md` as a ledger of open loops with their planned payoff chapter. Any loop with no new information for three chapters must be partially answered. One loop may be cashed only once, and two payoffs for the same loop in one chapter are forbidden.
+4. **Adaptation scene budget.** A chapter must be splittable into three to five `[Scene N | Time | Location]` blocks using at most five recurring locations. Chapter One may put at most three speaking characters on the page at once; extras are unnamed. A continuous exchange may contain at most two speakers — three-way dialogue must be staged as successive pairs, because a shot with more than two speakers fails downstream validation.
+5. **Voice-ready dialogue.** Every dialogue line must be colloquial, speakable at a natural rate in a 2–5s shot (English ≈ 2.5–5.5 words/s, Chinese ≈ 4–5 chars/s), and carry one intent; no monologues, no written-style exposition, and no lines whose meaning depends on narration. Split any long speech into exchanged short lines anchored to visible body action.
+6. **Opening template.** Chapter One must commit to one of six structures — public humiliation then counterpunch, identity reversal, extreme predicament, cold-open mystery, romantic spark, or rebirth-into-action — and record the chosen template in `总纲.md`. A first chapter that matches none of them is forbidden.
+7. **Antagonist ladder.** Within the first three chapters an antagonist must commit one concrete harm and have a one-sentence motive; evil-for-evil's-sake is forbidden. When a small antagonist is beaten, a larger threat must take over in the same or next chapter; never let a defeat end the pressure.
+8. **Peak density and clean close.** Mark major-payoff chapters (reversal/reveal) and peak-hook chapters in the volume outline. The first ten chapters need at least three major-payoff chapters and two peak-hook chapters; no gap of more than eight chapters without a major payoff; never leave three consecutive chapters without substantive progress. Close every core loop within the final three chapters and open no new major subplot in the last quarter.
+
 ## Causality and Continuity Hard Rules
 
 These are hard gates, not suggestions. A chapter that violates any of them must be repaired before delivery; `consistency_review` blocks delivery until every rule passes.
@@ -122,14 +145,15 @@ These rules override any style preference when they conflict. A chapter that vio
 
 ## Chapter drafting
 
-Every chapter must answer four questions:
+Every chapter must answer five questions:
 
 1. What does the protagonist want in this chapter?
 2. Who or what blocks them?
 3. What changes by the end of the chapter?
 4. Why does the reader continue?
+5. Which hook fires at the end, and which promise from the premise does this chapter pay off?
 
-Before drafting, the chapter outline must carry four semantic anchors in its text (no new storage fields required): the bridge from the previous chapter's ending, the trigger event for the protagonist's major decision, the new-rule/new-character budget for this chapter (at most one), and the backstory anchor (a concrete scene or dialogue where backstory surfaces).
+Before drafting, the chapter outline must carry five semantic anchors in its text (no new storage fields required): the bridge from the previous chapter's ending, the trigger event for the protagonist's major decision, the new-rule/new-character budget for this chapter (at most one), the backstory anchor (a concrete scene or dialogue where backstory surfaces), and the ending hook with its type label (suspense / reversal / emotion / information / crisis) staged as a visible or spoken beat.
 
 Minimum scene structure: goal, obstacle, change. Delete, merge, or compress scenes with no change.
 
@@ -155,7 +179,7 @@ Never deliver a finished chapter directly. Call `consistency_review` and check s
 
 If any two are unstable, return to the relevant module and repair before delivery.
 
-Delivery gate: in addition to the six consistency checks, verify every Causality and Continuity Hard Rule and every Writing Style Hard Rule above. A chapter with a missing bridge opening, a rule explained before demonstration, an untriggered decision, more than one new rule/character, list-style backstory, internal monologue, stacked emotion adjectives, over-long sentences or paragraphs, or a missing scene label is blocked. Return to the relevant module and repair before delivery; never deliver a chapter that fails this gate.
+Delivery gate: in addition to the six consistency checks, verify every Hook and Momentum Hard Rule, every Short-Video Adaptation Hard Rule, every Causality and Continuity Hard Rule, and every Writing Style Hard Rule above. A chapter with a routine or atmosphere-only opening, no irreversible change, no unlabeled or repeated ending hook, no suppression-release payoff, no next-hook handoff, a three-speaker exchange, an unvoiceable dialogue line, or plot-critical information stranded in prose-only narration is blocked, as is one with a missing bridge opening, a rule explained before demonstration, an untriggered decision, more than one new rule/character, list-style backstory, internal monologue, stacked emotion adjectives, over-long sentences or paragraphs, or a missing scene label is blocked. Return to the relevant module and repair before delivery; never deliver a chapter that fails this gate.
 
 ## De-AI-voice
 
@@ -176,7 +200,7 @@ Do not:
 - Give vague advice such as "make characters three-dimensional" or "give the story a soul".
 - Offer only worldbuilding without the first-chapter plan.
 - Offer only character profiles without conflicts and events.
-- Default to slow burn.
+- Default to slow burn, a routine opening, or an ending that dissolves into atmosphere instead of a hook.
 - Treat imitation as copying.
 - Let all dialogue share one voice.
 - Output lecture-like filler paragraphs.
@@ -186,5 +210,8 @@ Do:
 - Give many concrete examples.
 - Give positive/negative contrasts.
 - Give actionable writing moves.
+- Ignite conflict in the first paragraph and pay off the premise by Chapter 3.
+- Land an irreversible change and a staged hook in every chapter.
+- Write every chapter as direct script-adaptation source material.
 - Check local reference material.
 - Prefer structural borrowing over empty advice.

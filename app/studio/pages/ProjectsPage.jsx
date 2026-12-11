@@ -9,6 +9,8 @@ import {
   VIDEO_RESOLUTION_CUSTOM,
   IMAGE_RESOLUTION_ITEMS,
   PROJECT_TYPE_LABEL,
+  DRAMA_MARKET_ITEMS,
+  DEFAULT_DRAMA_MARKET,
 } from '../lib/shared.js';
 import { RESOLUTION_SELECT_ITEMS, RATIO_SELECT_ITEMS, MetaItem } from '../components/visuals.jsx';
 import { Badge, Button, EmptyState, Field, Input, Select, Skeleton, StatusPill, Switch, Textarea } from '../components/ui.jsx';
@@ -66,7 +68,7 @@ export default function ProjectsPage({ onOpen, type = '', showTypeFilter = false
   const [agentLoading, setAgentLoading] = useState(false);
 
   // 一个内容框：自动模式当小说原文，剧本模式当剧本内容
-  const [form, setForm] = useState({ name: '', novel: '', scriptMode: 'auto', style: '', customStyle: '', res: '480P', ratio: '16:9', cw: '', ch: '', imageRes: '1K', enableBgm: true, enableSubtitles: true });
+  const [form, setForm] = useState({ name: '', novel: '', scriptMode: 'auto', dramaMarket: DEFAULT_DRAMA_MARKET, style: '', customStyle: '', res: '480P', ratio: '16:9', cw: '', ch: '', imageRes: '1K', enableBgm: true, enableSubtitles: true });
   const [refs, setRefs] = useState([]);
   // 上传 txt 的解析结果（不在输入框预览全文，创建时优先使用它）
   const novelFileRef = useRef(null);
@@ -287,6 +289,7 @@ export default function ProjectsPage({ onOpen, type = '', showTypeFilter = false
         novel: ownScript ? '' : content,
         script: ownScript ? content : '',
         auto_script: !ownScript,
+        drama_market: form.dramaMarket || DEFAULT_DRAMA_MARKET,
         style: resolveStyle(form.style, form.customStyle),
         video_resolution: form.res,
         video_aspect_ratio: form.ratio,
@@ -333,6 +336,7 @@ export default function ProjectsPage({ onOpen, type = '', showTypeFilter = false
       name: '',
       novel: '',
       scriptMode: defaults?.autoScript === false ? 'own' : 'auto',
+      dramaMarket: DEFAULT_DRAMA_MARKET,
       style: '',
       customStyle: '',
       res: defaults?.resolution || '480P',
@@ -610,6 +614,12 @@ export default function ProjectsPage({ onOpen, type = '', showTypeFilter = false
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="例如：长夜将尽"
               />
+            </Field>
+            <Field
+              label="市场模式"
+              hint="国内剧：小说/剧本/对白/TTS/分镜镜头与时间轴用中文，视频与图片提示词用英文（台词仍为中文）、视觉改为东亚审美；海外剧：保持英文故事与欧美审美。"
+            >
+              <Select value={form.dramaMarket} onChange={(v) => setForm({ ...form, dramaMarket: v })} items={DRAMA_MARKET_ITEMS} />
             </Field>
             <Field
               label="剧本"

@@ -90,16 +90,16 @@ LIN CHEN (slipping through the gate gap, wary): "Three times now. Each time I wa
 
 Parentheses are performance/action cues and do not enter visual descriptions. `[VISUAL: …]`, `[SFX: …]`, `[MUSIC: …]`, and `[EMOTION: A→B→C]` are structured annotations for shot splitting and expression design.
 
-## 7. Duration reference (long-take mode)
+## 7. Duration reference (natural-speed long-take mode)
 
-One main take = one continuous story segment (continuous action + connected dialogue in the same scene), **4–10s (max 10s; split longer segments into two shots)**. Use `sub_shots` to carry multiple beats on a timeline.
+One main take = one continuous story segment (continuous action + connected dialogue in the same scene). Use the SHORTEST duration that honestly fits the visible content — typically **2–5s**, hard max 10s; split longer segments into two shots. Never pad a small action to 7–10s. Use `sub_shots` to carry short, action-dense beats on a timeline.
 
 | Beat type | Duration |
 |---|---|
 | Action / combat | 0.5–2s |
 | Dialogue / exchange | 2–5s (merge multiple lines, never one shot per line) |
 | Emotional close-up | 2–4s |
-| Environment establishment | 3–8s |
-| Transition / interlude | 1–3s |
+| Environment establishment | 3–5s |
+| Transition / interlude | 1–2s |
 
-Sub-shot intervals must be contiguous and sum to the main shot's `duration` (≤15s). No one-line-per-shot or one-paragraph-per-shot fragmentation.
+Sub-shot intervals must be contiguous, start at 0, and sum exactly to the main shot's `duration` (≤10s). Allocate time by action density, never evenly stretch a small action across 3s slices. No one-line-per-shot or one-paragraph-per-shot fragmentation.

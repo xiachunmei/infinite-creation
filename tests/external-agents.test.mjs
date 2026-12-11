@@ -127,6 +127,12 @@ test('MCP stdio 服务：握手与 tools/list', async () => {
     assert.ok(list.result.tools.some((t) => t.name === 'get_project'));
   } finally {
     try { child.kill('SIGTERM'); } catch {}
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    // Windows 上 SIGTERM 后子进程可能仍占着 SQLite 文件句柄，等退出再清理临时目录。
+    await new Promise((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null) return resolve();
+      const timer = setTimeout(resolve, 1500);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch {}
   }
 });

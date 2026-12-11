@@ -1,7 +1,7 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
-import { Projects, Jobs, loadConfig, interruptTask, projectDir, withWriteContext, pickProjectFields } from '@/lib/core/index.js';
+import { Projects, Jobs, loadConfig, interruptTask, projectDir, withWriteContext, pickProjectFields, invalidateStyleDerivedAssets } from '@/lib/core/index.js';
 import { stopJob, holdsRenderSlot } from '@/lib/agent/index.js';
 
 export const dynamic = 'force-dynamic';
@@ -23,8 +23,21 @@ export async function PATCH(req, { params }) {
   if (errors.length) return NextResponse.json({ error: errors.join('；') }, { status: 400 });
   return withWriteContext('PATCH /api/projects/:id', async () => {
     try {
+      const before = Projects.get(id);
+      if (!before) return NextResponse.json({ error: '项目不存在' }, { status: 404 });
       const p = Projects.update(id, patch);
       if (!p) return NextResponse.json({ error: '项目不存在' }, { status: 404 });
+      const oldStyle = String(before.style ?? '');
+      const newStyle = patch.style === undefined ? oldStyle : String(patch.style ?? '');
+      const enabled = patch.auto_regenerate_on_style_change === undefined
+        ? before.auto_regenerate_on_style_change === true
+        : patch.auto_regenerate_on_style_change === true;
+      if (oldStyle !== newStyle && enabled) invalidateStyleDerivedAssets(id);
+      // 市场切换必然改变故事语言与视觉审美：开启自动重出时清旧图/音色，
+      // 关闭时至少清提示词扩写缓存，避免下次仍复用海外模式的英文/欧美扩写。
+      const oldMarket = String(before.drama_market || 'overseas');
+      const newMarket = patch.drama_market === undefined ? oldMarket : String(patch.drama_market || 'overseas');
+      if (oldMarket !== newMarket) invalidateStyleDerivedAssets(id, { clearOutputs: enabled, reason: '市场模式变更' });
       return NextResponse.json(p);
     } catch (e) {
       // 项目级分辨率 / 宽高比枚举、自定义宽高区间（分镜会继承它出片）：底层抛错，这里翻成 400

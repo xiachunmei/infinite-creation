@@ -19,6 +19,9 @@ export async function POST(_req, { params }) {
     const newProj = Projects.create({
       name: p.name ? (p.name + '（视频版）') : '未命名小说（视频版）',
       type: 'agent',
+      // 市场模式与画风随小说一起继承，避免转视频后又被默认回海外剧
+      drama_market: p.drama_market || 'overseas',
+      style: String(p.style || ''),
       idea: String(p.idea || ''),
       auto_script: true,
       // 一次性按章节建好，避免先建「第1章」再追加造成空章节 / 重复章节

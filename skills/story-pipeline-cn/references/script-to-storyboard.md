@@ -21,7 +21,7 @@ The user asks for a script storyboard, shot list, or shot breakdown, or provides
 
 ### Step 2 · Generate the shot list
 
-Aggregate continuous story segments into long takes (4–10s, max 10s; split longer segments into two shots). Combine continuous action and connected dialogue in the same scene into one take, using `sub_shots` for beats. Change shots only on scene or time/space breaks. **At most 2 speakers per shot; scenes with ≥3 alternating speakers must be split into multiple shots.**
+Aggregate continuous story segments into takes, but use the SHORTEST duration that honestly fits the visible content (typically 2–5s, hard max 10s) — never pad a small action to 4–10s; split longer segments into two shots. Combine continuous action and connected dialogue in the same scene into one take, using short action-dense `sub_shots` beats. Change shots only on scene or time/space breaks. **At most 2 speakers per shot; scenes with ≥3 alternating speakers must be split into multiple shots.**
 
 Choose shot size and camera using `style-guide.md`:
 
@@ -62,7 +62,7 @@ video_prompt: "slowly walking forward, looking around, tracking shot"
 
 - Write `storyboard.md` (human-readable shot list + character/scene cards, all English).
 - Write `storyboard.json` (see `output-schemas.md`; `art_style_prefix` filled, `characters` use `CHAR_xxx`, `reference_image` starts as `null`).
-- Self-check: are `image_prompt`/`video_prompt` English? Is there any visible text? Are IDs and scene numbers consistent? Is duration 5–15s?
+- Self-check: are `image_prompt`/`video_prompt` English? Is there any visible text? Are IDs and scene numbers consistent? Is duration the shortest natural length (typically 2–5s, ≤10s) with no padded action?
 
 Show the shot list to the user for review (cheapest point to adjust before image generation).
 

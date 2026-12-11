@@ -110,6 +110,9 @@ export default function WorkflowPage({ projectId, chapters = [], progress, runni
                     缺：{s.items.slice(0, 3).join('；')}{s.todo > 3 ? ' 等 ' + s.todo + ' 项' : ''}
                   </p>
                 ) : null}
+                {meta.id === 'llm' && scope === '' ? (
+                  <p className="m-0 text-[10px] leading-relaxed text-[var(--fg-4)]">全部章节模式：已有分镜且视频提示词齐全的章节会自动跳过；只跑缺内容的章节。</p>
+                ) : null}
                 {readOnly || !canGenerate || features.buttons?.generate === false ? null : blocked ? (
                   <>
                     <Button variant="secondary" size="sm" className="mt-0.5 w-full" disabled title={blocked}>

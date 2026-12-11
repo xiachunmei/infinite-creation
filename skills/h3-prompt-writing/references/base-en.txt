@@ -128,6 +128,12 @@ Subjects who speak, sing, or produce an off-screen human voice use stable IDs su
 
 When a speaker first appears, provide enough information from the visual and audio context to establish a stable identity, such as character type, age, gender, whether the person is on-screen, pitch, timbre, speaking rate, or accent. Place the speaker's identifying phrase, ID, action, and delivery outside `<d>`. Inside `<d>`, include only the language tag and the actual user-provided spoken content. Preserve every original word and punctuation mark verbatim; do not translate or rewrite them.
 
+Reference binding is mandatory for every referenced image entity: at the first mention of a declared subject, scene, or prop, bind it to its reference marker (`matching __MINIMAX_H3_REF_N__` for a person, `from __MINIMAX_H3_REF_N__` for a scene or prop in the flat-node form). An unbound named subject makes the model assign the wrong reference image.
+
+Visible-only image references are mandatory in this project: only characters who appear in the frame may supply image references. A speaker heard from offscreen, through a wall, or from another room must be supplied as a voice asset, never as a character image, because the model may anchor the first image as the on-screen subject. Flat reference numbers follow visible characters → scene/prop images → voice assets; an offscreen speaker is bound only inside its voice-lock phrase. The stored `character_ids` → `scene_ids` → `prop_ids` order must match those numbers exactly, with the main visible subject in the first character slot (`REF_1`); a swapped first slot renders the wrong person even when the prompt text reads correctly.
+
+Voice lock is mandatory on every vocal event: immediately before the dialogue, explicitly name the speaker's voice and bind it to that speaker's voice reference (in this project's flat-node form: `in <Speaker>'s voice from __MINIMAX_H3_REF_N__`, or `in <Speaker>'s voice` when no reference exists; narration uses `Narration carried by __MINIMAX_H3_REF_N__`). Never leave a bare dialogue line or rely on timbre adjectives alone — the model must be told whose reference voice to use, and the listener must be able to tell who is speaking. Repeat the voice lock on every line, including consecutive lines by the same speaker.
+
 ```text
 The young woman with a quiet, breathy voice (S1) says: <d>[English] I get off at the next station.</d>
 The two children (S1,S2) shout together, <d>[English] Wait for us!</d>

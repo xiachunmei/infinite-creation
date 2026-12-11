@@ -235,7 +235,7 @@ test('pickShotFields：白名单外的字段一律报错，产物字段不可写
   assert.equal(seed.patch.visual, 'v', '同一请求里的合法字段仍要写入');
   // 白名单里的数字字段必须各自显式判名，不能被兜底分支按 duration 区间校验
   assert.deepEqual(pickShotFields({ duration: 6 }).errors, []);
-  assert.deepEqual(pickShotFields({ idx: 1, duration: 15 }).errors, []);
+  assert.deepEqual(pickShotFields({ idx: 1, duration: 10 }).errors, []);
   // 数组元素塞对象（[{id:'x'}]）：String() 会把它变成 "[object Object]"，*_ids 那条链路会被
   // db 层当「无效 id」静默丢弃（回 200 却没写进去），refs 那条则把垃圾字符串存下来。
   // 与「白名单外字段一律报错」同口径：当场报错，别让调用方以为写成功了。
@@ -547,14 +547,14 @@ test('update_shot：时长归一化后才落库（越界裁剪、非数字拒绝
   const ctx = createToolRuntime({ projectId: p.id, chapter: '第1章' });
   await runTool(ctx, 'set_storyboard', { shots: [{ idx: 1, visual: '画面一' }] });
   const id = Shots.list(p.id)[0].id;
-  // 越界：裁剪到 1..15（与 set_storyboard 的 duration 口径一致），不是原值入库
+  // 越界：裁剪到 1..10（与 set_storyboard 的 duration 口径一致），不是原值入库
   await runTool(ctx, 'update_shot', { shot_id: id, duration: -5 });
   assert.equal(Shots.get(id).duration, 1, '负时长不能原样落库（会以 seconds=-5 提交给 H3）');
   await runTool(ctx, 'update_shot', { shot_id: id, duration: 99 });
-  assert.equal(Shots.get(id).duration, 15);
+  assert.equal(Shots.get(id).duration, 10);
   // 非数字：拒绝，而不是把 '8秒' 写进 REAL 列
   await assert.rejects(() => runTool(ctx, 'update_shot', { shot_id: id, duration: '8秒' }), /duration 必须是数字/);
-  assert.equal(Shots.get(id).duration, 15);
+  assert.equal(Shots.get(id).duration, 10);
   Projects.remove(p.id);
 });
 
@@ -1448,6 +1448,30 @@ test('参考素材：对白说话人未匹配到本镜角色时给出可观测�
   // 说话人根本不在本镜：同样提示
   r = await run('韩梅梅：你好');
   assert.deepEqual(r.unmatchedSpeakers, ['韩梅梅']);
+  Projects.remove(p.id);
+});
+
+test('参考素材：画外说话人绑定独立 voice 资产时不误报，且不提交其人物图', async () => {
+  const p = mkProject('画外音色项目');
+  fs.mkdirSync(path.join(projectDir(p.id), 'assets/character'), { recursive: true });
+  fs.mkdirSync(path.join(projectDir(p.id), 'assets/voice'), { recursive: true });
+  fs.writeFileSync(path.join(projectDir(p.id), 'assets/character/daya.png'), 'x');
+  fs.writeFileSync(path.join(projectDir(p.id), 'assets/voice/shiyin.flac'), 'x');
+  const visible = Assets.create(p.id, { category: 'character', name: '李大丫' });
+  Assets.update(visible.id, { image_path: 'assets/character/daya.png' });
+  const offscreenVoice = Assets.create(p.id, { category: 'voice', name: '林诗音音色' });
+  Assets.update(offscreenVoice.id, { audio_path: 'assets/voice/shiyin.flac' });
+  const shot = Shots.create(p.id, {
+    chapter: '第1章',
+    dialogue: '林诗音：轻点。',
+    character_ids: [visible.id],
+    audio_ids: [offscreenVoice.id],
+  });
+  const cfg = { comfyui: { provider: 'native', baseUrl: 'http://127.0.0.1:8188' } };
+  const r = await core.assembleShotReferences({ cfg, project: Projects.get(p.id), shot, assets: Assets.list(p.id), upload: false });
+  assert.deepEqual(r.unmatchedSpeakers, [], '画外人声有独立音色资产时不应报漏引用');
+  assert.deepEqual(r.references.map((x) => x.type), ['image', 'audio'], '只能提交可见人物图 + 画外音色');
+  assert.match(r.references[1].label, /林诗音音色/);
   Projects.remove(p.id);
 });
 

@@ -213,7 +213,7 @@ scenes  (object, key = "#" + English scene name)
 shots  (array, in story order; high-quality, faithful adaptation)
   id: "S01_01", "S01_02", ... (strictly increasing, S01 = scene 1)
   scene: one of the defined "#" labels
-  duration: number, 3 to %(seg_max)s seconds (never exceed %(seg_max)s)
+  duration: number, 1 to %(seg_max)s seconds (use the shortest natural length, typically 2-5s; never pad to fill time; never exceed %(seg_max)s)
   shot_size_en: e.g. "a locked-off medium shot"; angle_en: e.g. "eye-level, slightly high, from the left"
   camera_move: one of static / push_in / pull_out / pan_left / pan_right / truck_left / truck_right / tilt_up / tilt_down / arc / tracking / pedestal_up / pedestal_down
   camera_move_en: full English sentence; if not static, state the start, the end/target, what it follows and why it stops
@@ -238,10 +238,10 @@ shots  (array, in story order; high-quality, faithful adaptation)
 HARD RULES
 1. ZERO-PRONOUN: the final prompt must never rely on context. Never use any of: %(banned)s — not in the action text and not inside dialogue either. Rewrite every cross-shot state as a full physical description.
 2. NO DUPLICATED ACTION: no two shots may perform the same visible action (the compiler compares the normalised beats[].action text). Each shot must advance the story with a clearly different action. Restating identity, position and lighting in every shot is REQUIRED and is not a duplication.
-3. DURATION BUDGET: the beats must truly fill the duration at a realistic action speed. Do not pad a small action to fill seconds; add reaction, breath, gaze or small physical beats so the timing is honest.
+3. DURATION BUDGET: set duration to the shortest time the visible actions honestly need (typically 2–5s), and let the beats cover exactly that duration at a natural action speed. Do NOT pad a small action to fill a pre-assigned longer duration with invented reaction/breath/gaze filler — that produces 0.5x-speed slow motion. If the content only supports 3 seconds, use duration 3.
 4. ONLY the chapter's events (fidelity lock). Do not invent characters, places, or plot events that are not in the chapter. Non-visual backstory may inform appearance/behaviour, never become a new scene.
 5. TASTEFUL AND NON-SEXUAL: keep the camera respectful and restrained; never depict nudity, undressing, or sexualised content. The closing moment is quiet suspense only — the camera stays outside the door.
-6. COVERAGE: cover the chapter scene by scene and do not silently drop it. Use about %(shots_hint)d shots, total roughly %(target_total)s seconds.
+6. COVERAGE: cover the chapter scene by scene and do not silently drop it. Use about %(shots_hint)d shots, each with the shortest natural duration its content needs; do NOT stretch shots to hit a target total.
 7. Style continuity: art_style_prefix is a single frozen English sentence (format, look, palette) written into every segment; choose it from the chapter's tone.
 8. FACING CONSISTENCY: positions[].facing must agree with pose and view_target. A boy looking up at a sign faces the sign, not the lens; two people talking to each other share an eyeline between them. Do NOT default every subject to "toward the camera" and do NOT aim view_target at the camera unless the beat is deliberately a direct-address close-up.
 9. CAMERA VARIETY: give at least half of the shots a real camera move (not static) with a clear start, end and reason. Every non-static camera_move_en MUST state where the move STARTS and where it STOPS, using explicit words (e.g. \"starts behind ... and tracks forward ... and stops when he reaches ...\"): a bare \"tracks behind him, following his movement\" is rejected by the gate as non-executable. Never write three consecutive shots with the same shot size, the same angle and a static camera.

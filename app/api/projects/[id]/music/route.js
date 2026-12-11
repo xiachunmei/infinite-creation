@@ -1,6 +1,6 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { Projects, Assets, uid, withWriteContext, loadConfig, logger, optimizeMusicBrief } from '@/lib/core/index.js';
+import { Projects, Assets, uid, withWriteContext, loadConfig, logger, getDramaMarket, optimizeMusicBrief } from '@/lib/core/index.js';
 import { startMusicJob } from '@/lib/agent/index.js';
 import { broadcast } from '@/lib/ws.js';
 
@@ -31,9 +31,11 @@ export async function POST(req, { params }) {
   // LLM 未配置或改写失败时回退原始输入，不阻断生成。
   const cfg = loadConfig();
   const cached = existing?.params?.caption_rewrite || null;
-  // 只有「原样重试」（没传新的 caption/lyrics）才复用缓存；用户改了任一输入就重新改写。
+  const market = getDramaMarket(project);
+  // 只有「原样重试」（没传新的 caption/lyrics、市场未变）才复用缓存；任一输入变化就重新改写。
   const cacheHit = !inputChanged && !!(cached && cached.caption
-    && String(cached.source_caption || '') === baseCaption);
+    && String(cached.source_caption || '') === baseCaption
+    && String(cached.source_market || 'overseas') === market);
   let rewrite = cacheHit ? { caption: cached.caption, lyrics: cached.lyrics } : null;
   if (!rewrite && optimize !== false && baseCaption && cfg?.llm?.baseUrl) {
     try {
@@ -43,6 +45,7 @@ export async function POST(req, { params }) {
         lyrics: baseLyrics,
         duration: max_duration,
         style: project.style,
+        market,
       });
     } catch (e) {
       logger.warn('music: music-caption-rewriter 优化失败，按原始输入生成：' + (e?.message || e), { projectId: id });
@@ -50,7 +53,7 @@ export async function POST(req, { params }) {
   }
   const usedLyrics = String(rewrite ? rewrite.lyrics : baseLyrics);
   const rewriteParams = rewrite
-    ? { source_caption: baseCaption, source_lyrics: baseLyrics, caption: rewrite.caption, lyrics: usedLyrics, at: new Date().toISOString() }
+    ? { source_caption: baseCaption, source_lyrics: baseLyrics, source_market: market, caption: rewrite.caption, lyrics: usedLyrics, at: new Date().toISOString() }
     : null;
 
   // 资产写入包一层写上下文：否则日志来源是 'internal'、batch_id 为空，无法按批定位/回滚

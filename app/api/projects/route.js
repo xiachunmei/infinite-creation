@@ -23,7 +23,7 @@ export async function GET(req) {
       poster = firstDone ? await ensureChapterPoster(p.id, firstChapter.id, firstDone) : '';
     }
     return {
-      id: p.id, name: p.name, type: p.type || 'agent', style: p.style, status: p.status,
+      id: p.id, name: p.name, type: p.type || 'agent', drama_market: p.drama_market, style: p.style, status: p.status,
       assetCount: Assets.list(p.id).length, shotCount: shots.length,
       updatedAt: p.updated_at,
       poster,

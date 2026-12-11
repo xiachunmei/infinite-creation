@@ -10,6 +10,10 @@ import {
   STYLE_OPTIONS,
   STYLE_GROUPS,
   STYLE_COMMON,
+  DRAMA_MARKETS,
+  DRAMA_MARKET_LABELS,
+  DRAMA_MARKET_ITEMS,
+  DEFAULT_DRAMA_MARKET,
 } from '@shared';
 
 export {
@@ -46,6 +50,10 @@ export {
   STYLE_OPTIONS,
   STYLE_GROUPS,
   STYLE_COMMON,
+  DRAMA_MARKETS,
+  DRAMA_MARKET_LABELS,
+  DRAMA_MARKET_ITEMS,
+  DEFAULT_DRAMA_MARKET,
 } from '@shared';
 
 // 下拉展示用：值 → 显示名，与主界面保持同一份值域（不把 1080P/2K/4K 放进下拉）

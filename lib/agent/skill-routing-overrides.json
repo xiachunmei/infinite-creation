@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "description": "人工校验的高优先级触发规则；只增强索引抽取结果，不覆盖市场契约。",
+  "skills": {
+    "short-drama-director": {
+      "priority": 10,
+      "reason": "短片/漫剧全流程总控，视频链路默认高优先级",
+      "stages": ["novel", "script", "character", "prop", "scene", "voice", "storyboard", "video_prompt", "qc", "pipeline"],
+      "triggersZh": ["短片", "短剧", "漫剧", "全流程", "总控", "镜头", "分镜", "视频", "质量"],
+      "triggersEn": ["short drama", "comic drama", "full pipeline", "director", "storyboard", "video"]
+    },
+    "novel-to-video": {
+      "priority": 9,
+      "reason": "小说转视频改编总链路",
+      "triggersZh": ["小说转视频", "改编", "原著", "章节", "漫剧"],
+      "triggersEn": ["novel to video", "adaptation", "chapter"]
+    },
+    "sd-combat-engine": {
+      "priority": 10,
+      "reason": "R2 写实打戏专精，命中打斗信号才加载；不做非打戏阶段默认项",
+      "stages": ["storyboard", "video_prompt", "qc"],
+      "requireTrigger": true,
+      "triggersZh": ["打戏", "武打", "战斗", "打斗", "对决", "交手", "肉搏", "近身", "剑", "刀", "拳", "踢", "爪", "咬", "斩", "刺", "狼人", "吸血鬼", "超力量", "剑阵", "法相", "大招", "手部特写", "施法手势"],
+      "triggersEn": ["fight", "fighting", "combat", "duel", "sword", "blade", "fist", "punch", "kick", "claw", "bite", "werewolf", "vampire", "super strength", "martial arts", "hand close-up", "spellcasting", "ultimate", "array"]
+    },
+    "sd-real-engine": {
+      "priority": 9,
+      "reason": "R1 真实系动作，写实拳脚/兵器命中时才加载",
+      "stages": ["storyboard", "video_prompt", "qc"],
+      "requireTrigger": true,
+      "triggersZh": ["写实打戏", "真实动作", "拳脚", "兵器", "肉搏", "擒拿", "格斗"],
+      "triggersEn": ["realistic fight", "close quarters", "martial arts", "fist", "knife", "takedown", "grapple"]
+    },
+    "sd-xuanhuan-engine": {
+      "priority": 9,
+      "reason": "R3 玄幻/修仙法术打戏，命中法术信号才加载",
+      "stages": ["storyboard", "video_prompt", "qc"],
+      "requireTrigger": true,
+      "triggersZh": ["玄幻", "修仙", "仙侠", "法术", "道法", "妖术", "符箓", "法相", "剑阵", "大招", "结印", "御剑"],
+      "triggersEn": ["xianxia", "wuxia", "fantasy combat", "spell", "talisman", "array", "ultimate", "hand seal", "flying sword"]
+    },
+    "sd-storyboard-engine": {
+      "priority": 9,
+      "reason": "分镜专业引擎，镜头/站位/节奏阶段优先",
+      "triggersZh": ["分镜", "镜头", "站位", "节奏", "景别", "运镜", "长镜头"],
+      "triggersEn": ["storyboard", "shot", "camera", "blocking", "pacing", "coverage"]
+    },
+    "h3-prompt-writing": {
+      "priority": 9,
+      "reason": "H3/Seedance 视频提示词主技能",
+      "triggersZh": ["视频提示词", "镜头描述", "运镜", "seedance", "h3", "画面描述"],
+      "triggersEn": ["video prompt", "h3", "seedance", "camera move", "shot description"]
+    },
+    "image-prompt-writing": {
+      "priority": 9,
+      "reason": "图片素材提示词主技能",
+      "triggersZh": ["图片提示词", "角色立绘", "三视图", "场景图", "道具图", "文生图"],
+      "triggersEn": ["image prompt", "character sheet", "turnaround", "scene plate", "prop sheet", "text-to-image"]
+    },
+    "sd-asset-engine": {
+      "priority": 8,
+      "reason": "素材三表抽取与连续性",
+      "triggersZh": ["素材", "角色设定", "道具", "场景", "立绘", "三表", "连续性"],
+      "triggersEn": ["asset", "character bible", "prop", "scene", "continuity"]
+    },
+    "tts-voice-design": {
+      "priority": 9,
+      "reason": "音色设计与 TTS 朗读文本",
+      "triggersZh": ["音色", "配音", "口播", "自我介绍", "tts", "声音"],
+      "triggersEn": ["voice", "tts", "voice description", "narration", "self-introduction"]
+    },
+    "music-caption-rewriter": {
+      "priority": 8,
+      "reason": "结构化音乐描述与歌词",
+      "triggersZh": ["歌词", "配乐", "音乐", "bgm", "曲风"],
+      "triggersEn": ["lyrics", "music", "bgm", "genre", "caption"]
+    },
+    "sd-qc-engine": {
+      "priority": 8,
+      "reason": "质检与验收闸门",
+      "triggersZh": ["质检", "自检", "验收", "连续性检查", "问题排查"],
+      "triggersEn": ["qc", "quality check", "acceptance", "continuity check", "validation"]
+    },
+    "webnovel-writing": {
+      "priority": 8,
+      "reason": "小说结构与正文主技能",
+      "triggersZh": ["小说", "网文", "大纲", "卷纲", "章纲", "人物设定", "正文"],
+      "triggersEn": ["novel", "webnovel", "outline", "chapter", "character bible"]
+    },
+    "cinematic-ai-comic-director": {
+      "priority": 6,
+      "reason": "泛化导演包装技能，避免盖过短片总控和打戏专精技能"
+    },
+    "brand-promo-video-generator": {
+      "priority": 3,
+      "reason": "品牌广告场景专用，剧情短片默认降权"
+    },
+    "era-consistency-optimizer": {
+      "priority": 6,
+      "reason": "年代一致性仅在命中年代/时代信号时提升"
+    },
+    "sd-overseas-engine": {
+      "priority": 6,
+      "market": "overseas",
+      "reason": "仅海外剧可用；国内模式由 skill-engine 硬过滤"
+    }
+  },
+  "references": {
+    "skills/sd-combat-engine/references/hand-gesture-anatomy-lock.md": {
+      "priority": 10,
+      "triggersZh": ["手部特写", "手势", "施法", "结印", "握刀", "握剑", "爪击", "指尖"],
+      "triggersEn": ["hand close-up", "hand anatomy", "finger", "grip", "hand seal", "claw", "spellcasting"]
+    },
+    "skills/sd-combat-engine/references/combat-iron-laws.md": {
+      "priority": 10,
+      "triggersZh": ["打戏铁律", "动作因果", "接触", "受击", "动作链"],
+      "triggersEn": ["combat iron laws", "action causality", "impact", "reaction", "contact"]
+    },
+    "skills/sd-combat-engine/references/combat-rhythm-and-load-guardrails.md": {
+      "priority": 9,
+      "triggersZh": ["打戏节奏", "负荷", "过载", "动作密度", "慢镜头"],
+      "triggersEn": ["combat rhythm", "load guardrail", "action density", "slow motion"]
+    },
+    "skills/sd-combat-engine/references/ultimate-array-library.md": {
+      "priority": 9,
+      "triggersZh": ["剑阵", "大招", "法相", "阵法", "符文", "光柱"],
+      "triggersEn": ["ultimate", "array", "formation", "talisman", "pillar"]
+    },
+    "skills/image-prompt-writing/references/scene-anchor-library.md": {
+      "priority": 9,
+      "triggersZh": ["场景锚点", "地点", "环境", "建筑", "街道", "室内"],
+      "triggersEn": ["scene anchor", "location", "environment", "architecture", "interior"]
+    },
+    "skills/short-drama-director/references/dialogue-speed-check.md": {
+      "priority": 8,
+      "triggersZh": ["对白速度", "语速", "台词长度", "时长"],
+      "triggersEn": ["dialogue speed", "speech rate", "line length", "duration"]
+    },
+    "skills/short-drama-director/references/prompt-feeding-checklist.md": {
+      "priority": 8,
+      "triggersZh": ["提示词投喂", "喂词", "素材整理", "参考图"],
+      "triggersEn": ["prompt feeding", "reference image", "asset checklist"]
+    },
+    "skills/sd-qc-engine/references/stage-acceptance-table.md": {
+      "priority": 8,
+      "triggersZh": ["阶段验收", "质检表", "合格标准"],
+      "triggersEn": ["acceptance table", "stage gate", "quality criteria"]
+    }
+  }
+}

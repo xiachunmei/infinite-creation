@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  ENGLISH_OUTPUT_CONTRACT,
   WESTERN_AESTHETIC_CONTRACT,
   WESTERN_FACE_WARDROBE_RULE,
   buildScriptMessages,
@@ -12,8 +13,17 @@ import {
   buildStoryboardMessages,
   fallbackAssetPrompt,
   fallbackVideoPrompt,
+  COMBAT_ROUTING_CONTRACT,
+  getDramaMarket,
+  getNarrativeContract,
+  getVisualAestheticContract,
+  getCombatRoutingContract,
+  getAssetReferenceRoutingContract,
 } from '../lib/core/prompts.js';
-import { STYLE_GROUPS, STYLE_PRESETS, STYLE_COMMON, inferVoiceBaseline } from '../lib/shared/index.js';
+import { needsPipelinePromptExpansion } from '../lib/core/index.js';
+import { STYLE_GROUPS, STYLE_PRESETS, STYLE_COMMON, STYLE_PHOTOREAL_3D, inferVoiceBaseline, defaultSkillPipeline } from '../lib/shared/index.js';
+import { buildSystemPrompt, detectCombatCues } from '../lib/agent/agent-loop.js';
+import { routeSkills } from '../lib/agent/skill-router.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -124,4 +134,87 @@ test('novel generation enforces Western-English character names', () => {
   for (const phrase of ['Su Nian', 'Shen Zhiyi', 'Gu Qinghan', 'Lin Xiaoman', 'Xu Yan', 'Jiang Yue']) {
     assert.ok(!read('data/projects/749806b2-688f-4fc2-bc1d-fc1baa761fcf/novel/characters.json').includes(phrase));
   }
+});
+
+test('defaultSkillPipeline: 视觉节点默认加载 wf-cinematic-visual 且保留主技能顺序', () => {
+  const nodes = defaultSkillPipeline().nodes;
+  const expected = {
+    character: ['image-prompt-writing', 'sd-asset-engine', 'wf-cinematic-visual'],
+    prop: ['image-prompt-writing', 'sd-asset-engine', 'wf-cinematic-visual'],
+    scene: ['image-prompt-writing', 'sd-asset-engine', 'era-consistency-optimizer', 'wf-cinematic-visual'],
+    costume: ['image-prompt-writing', 'sd-asset-engine', 'wf-cinematic-visual'],
+    age: ['image-prompt-writing', 'sd-asset-engine', 'wf-cinematic-visual'],
+    video_prompt: ['h3-prompt-writing', 'video-cinematography', 'wf-cinematic-visual'],
+  };
+  for (const [id, skills] of Object.entries(expected)) {
+    assert.deepEqual(nodes[id].skills, skills, id);
+    assert.equal(nodes[id].fallback, true, id);
+    assert.equal(nodes[id].skills[nodes[id].skills.length - 1], 'wf-cinematic-visual', id);
+  }
+  assert.deepEqual(nodes.pipeline.skills, ['novel-to-video', 'short-drama-director']);
+  assert.ok(!nodes.storyboard.skills.includes('wf-cinematic-visual'));
+  assert.ok(!nodes.script.skills.includes('wf-cinematic-visual'));
+  assert.ok(!nodes.music.skills.includes('wf-cinematic-visual'));
+});
+
+test('combat auto-load: R2 cues inject sd-combat-engine body, quiet scenes do not', () => {
+  assert.ok(detectCombatCues('vampire super-strength slammed him into the wall').length > 0);
+  assert.ok(detectCombatCues('They fought with swords in the rain.').length > 0);
+  assert.equal(detectCombatCues('They waited quietly in the diner.').length, 0);
+
+  const prompt = (combatText) => buildSystemPrompt({
+    ctx: {
+      cfg: { llm: {} },
+      project: { id: 'test', context: {}, style: '' },
+      projectId: 'test',
+      chapter: '',
+      combatText,
+    },
+  });
+  const combatPrompt = prompt('Aria used vampire super-strength in a physical fight.');
+  assert.match(combatPrompt, /AUTO-LOADED R2 COMBAT SKILL/);
+  assert.match(combatPrompt, /BEGIN sd-combat-engine SKILL\.md/);
+  assert.ok(!prompt('They waited quietly in the diner.').includes('AUTO-LOADED R2 COMBAT SKILL'));
+});
+
+test('photoreal 3D preset and fast combat pacing are wired in', () => {
+  assert.ok(STYLE_PRESETS.includes(STYLE_PHOTOREAL_3D));
+  assert.ok(STYLE_COMMON.includes(STYLE_PHOTOREAL_3D));
+  assert.match(COMBAT_ROUTING_CONTRACT, /0\.8–1\.5s/);
+  assert.match(COMBAT_ROUTING_CONTRACT, /no 48\/60\/120fps slow-motion inserts/);
+
+  const done = { category: 'character', image_path: 'a.png', status: 'done', prompt: 'a long existing prompt', params: { prompt_rewrite: { source_style: 'old style' } } };
+  assert.equal(needsPipelinePromptExpansion(done, { style: 'new style' }), true);
+  assert.equal(needsPipelinePromptExpansion(done, { style: 'old style' }), false);
+});
+
+test('market contracts: overseas keeps the strict Western defaults, domestic switches explicitly', () => {
+  assert.equal(getDramaMarket({}), 'overseas');
+  assert.equal(getDramaMarket({ drama_market: 'domestic' }), 'domestic');
+  assert.equal(getNarrativeContract('overseas'), ENGLISH_OUTPUT_CONTRACT);
+  assert.ok(getVisualAestheticContract('overseas').startsWith(WESTERN_AESTHETIC_CONTRACT));
+  assert.equal(getCombatRoutingContract('overseas'), COMBAT_ROUTING_CONTRACT);
+  assert.match(getCombatRoutingContract('domestic'), /Chinese supernatural selection/);
+  assert.ok(!getCombatRoutingContract('domestic').includes('Western supernatural selection'));
+  assert.match(getAssetReferenceRoutingContract('domestic'), /East Asian \/ Chinese-compatible location anchor/);
+  assert.ok(!getAssetReferenceRoutingContract('domestic').includes('Western-compatible location anchor'));
+
+  const done = { category: 'character', image_path: 'a.png', status: 'done', prompt: 'a long existing prompt', params: { prompt_rewrite: { source_style: 'old style', source_market: 'overseas' } } };
+  assert.equal(needsPipelinePromptExpansion(done, { style: 'old style', drama_market: 'overseas' }), false);
+  assert.equal(needsPipelinePromptExpansion(done, { style: 'old style', drama_market: 'domestic' }), true);
+});
+
+test('combat tier packs stay activatable through the routing index', async () => {
+  const base = { projectId: 'tier-route', cfg: { llm: { baseUrl: '', model: 'offline' }, skillRouting: { rerank: false } }, project: { drama_market: 'overseas', style: '' } };
+  const r2 = await routeSkills({ ctx: base, stage: 'storyboard', focusText: 'werewolf attacks with claws, fist fight' });
+  const r3 = await routeSkills({ ctx: base, stage: 'video_prompt', focusText: 'spell array and talisman ultimate, xianxia cultivation' });
+  assert.ok(r2.skills.some((s) => s.name === 'sd-combat-engine' || s.name === 'sd-real-engine'));
+  assert.ok(r3.skills.some((s) => s.name === 'sd-xuanhuan-engine' || s.name === 'sd-combat-engine'));
+});
+
+test('storyboard speedup keeps quality gates intact', () => {
+  const tools = fs.readFileSync(path.join(ROOT, 'lib/agent/tools.js'), 'utf8');
+  assert.match(tools, /MAX_SPEAKERS_PER_SHOT/);
+  assert.match(tools, /cannot be repaired by duration alone/);
+  assert.match(tools, /autoFixed\.push/);
 });

@@ -6,7 +6,8 @@ import {
   Plus, RefreshCw, Save, Search, Sparkles, Square, Trash2, Users, WandSparkles, X,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { Badge, Button, EmptyState, Field, Input, Skeleton, Spinner, StatusPill, Textarea } from '../components/ui.jsx';
+import { DRAMA_MARKET_ITEMS, DEFAULT_DRAMA_MARKET } from '../lib/shared.js';
+import { Badge, Button, EmptyState, Field, Input, Select, Skeleton, Spinner, StatusPill, Textarea } from '../components/ui.jsx';
 import { Modal } from '../components/overlays.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import { useJobs } from '../components/simpleStudio.jsx';
@@ -56,17 +57,18 @@ const PANELS = [
 function NewNovelModal({ open, onClose, onCreate }) {
   const [name, setName] = useState('');
   const [idea, setIdea] = useState('');
+  const [dramaMarket, setDramaMarket] = useState(DEFAULT_DRAMA_MARKET);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) { setName(''); setIdea(''); }
+    if (open) { setName(''); setIdea(''); setDramaMarket(DEFAULT_DRAMA_MARKET); }
   }, [open]);
 
   async function submit() {
     if (!name.trim()) return;
     setSubmitting(true);
     try {
-      const p = await api.post('/api/projects', { name: name.trim(), type: 'novel', idea: idea.trim() });
+      const p = await api.post('/api/projects', { name: name.trim(), type: 'novel', drama_market: dramaMarket, idea: idea.trim() });
       onCreate(p);
       onClose();
     } finally {
@@ -79,6 +81,9 @@ function NewNovelModal({ open, onClose, onCreate }) {
       <div className="flex flex-col gap-3">
         <Field label="小说标题" required>
           <Input autoFocus placeholder="比如：凡人修仙传" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="市场模式" hint="国内剧按中文人名与中文正文创作；海外剧沿用英文人名与英文正文。默认海外剧，创建后可在写作台修改。">
+          <Select value={dramaMarket} onChange={setDramaMarket} items={DRAMA_MARKET_ITEMS} />
         </Field>
         <Field label="中心思想 / 故事梗概">
           <Textarea
@@ -184,6 +189,7 @@ export default function NovelPage({ onOpenAgentProject }) {
   const [editingInfo, setEditingInfo] = useState(false);
   const [infoName, setInfoName] = useState('');
   const [infoIdea, setInfoIdea] = useState('');
+  const [infoMarket, setInfoMarket] = useState(DEFAULT_DRAMA_MARKET);
   // 扩写弹窗
   const [extendOpen, setExtendOpen] = useState(false);
   const [extendCount, setExtendCount] = useState('');
@@ -277,9 +283,9 @@ export default function NovelPage({ onOpenAgentProject }) {
     }
   }
 
-  async function updateProjectNameIdea(name, idea) {
+  async function updateProjectNameIdea(name, idea, dramaMarket) {
     if (!selected) return;
-    await api.patch('/api/projects/' + selected.id, { name, idea });
+    await api.patch('/api/projects/' + selected.id, { name, idea, drama_market: dramaMarket || DEFAULT_DRAMA_MARKET });
     toast.success('已更新');
     loadNovels();
     loadSelected(selected.id);
@@ -420,11 +426,12 @@ export default function NovelPage({ onOpenAgentProject }) {
   function openEditInfo() {
     setInfoName(selected.project?.name || '');
     setInfoIdea(selected.project?.idea || '');
+    setInfoMarket(selected.project?.drama_market || DEFAULT_DRAMA_MARKET);
     setEditingInfo(true);
   }
   async function saveInfo() {
     if (!infoName.trim()) { toast.error('标题不能为空'); return; }
-    await updateProjectNameIdea(infoName.trim(), infoIdea.trim());
+    await updateProjectNameIdea(infoName.trim(), infoIdea.trim(), infoMarket);
     setEditingInfo(false);
   }
 
@@ -450,6 +457,9 @@ export default function NovelPage({ onOpenAgentProject }) {
         <div className="panel mb-4 flex flex-col gap-3 p-4">
           <Field label="小说标题" required>
             <Input value={infoName} onChange={(e) => setInfoName(e.target.value)} />
+          </Field>
+          <Field label="市场模式" hint="切换后新生成的内容按新模式创作；已有正文不会自动翻译。">
+            <Select value={infoMarket} onChange={setInfoMarket} items={DRAMA_MARKET_ITEMS} />
           </Field>
           <Field label="中心思想 / 故事梗概">
             <Textarea rows={3} value={infoIdea} onChange={(e) => setInfoIdea(e.target.value)} />

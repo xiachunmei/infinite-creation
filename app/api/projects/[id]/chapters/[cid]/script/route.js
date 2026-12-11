@@ -42,6 +42,7 @@ export async function POST(req, { params }) {
     script,
     instruction,
     mode,
+    market: p.drama_market,
   });
 
   let out;

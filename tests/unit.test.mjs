@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import {
   analyzeWorkflow, buildWorkflow, getDefaultSpecById, getSpecForKind, getR2vSpecForResolution,
-  fallbackVideoPrompt, validateSubShots,
+  fallbackVideoPrompt, validateSubShots, buildStoryboardMessages,
   dialogueSpeakerNames, MAX_SPEAKERS_PER_SHOT, MAX_AUDIO_REFS,
   extractJson, slugify, imageToDataUrl, buildVisionUserMessage, imageUrlParts, buildVisionContentBlocks, llmEndpoint, openaiCompatBaseUrl,
   freeComfy, checkComfyUI, generate, queuePrompt, getHistory, interrupt, deleteQueued, downloadOutput, getObjectInfo, resolveHardwareConfig, HW_PRESETS, loadConfig,
@@ -2175,12 +2175,139 @@ test('buildNovelTaskPrompt: style rules apply to prose steps only', () => {
   }
 });
 
+const HOOK_RULE_MARKERS = [
+  'FIRST-PARAGRAPH IGNITION',
+  'GOLDEN THREE CHAPTERS',
+  'IRREVERSIBLE CHANGE PER CHAPTER',
+  'ENDING HOOK',
+  'ADAPTATION SOURCE MATERIAL',
+];
+
+test('buildNovelSystemPrompt: carries no-slow-burn hook and momentum hard rules', () => {
+  const system = buildNovelSystemPrompt({ ctx: { project: { name: 'T', idea: 'I' }, cfg: {} } });
+  assert.match(system, /\[HOOK AND MOMENTUM HARD RULES/);
+  for (const marker of HOOK_RULE_MARKERS) {
+    assert.ok(system.includes(marker), 'system prompt must include ' + marker);
+  }
+  assert.match(system, /Chapter One must open on a concrete anomaly/);
+  assert.match(system, /another writer can adapt it directly into a script/);
+});
+
+test('buildNovelTaskPrompt: every step carries the hook and momentum gate', () => {
+  const ctx = { projectId: '__test_hook_none__', project: { name: 'T', idea: 'I' } };
+  for (const step of ['outline', 'volumes', 'chapters', 'write', 'extend', 'start', 'all']) {
+    const prompt = buildNovelTaskPrompt({ ctx, step });
+    assert.match(prompt, /\[HOOK AND MOMENTUM HARD RULES/, step + ' must carry the gate');
+    for (const marker of HOOK_RULE_MARKERS) {
+      assert.ok(prompt.includes(marker), step + ' must include ' + marker);
+    }
+  }
+});
+
+test('webnovel-writing skill: hard rules forbid slow burn and require golden-three-chapter payoff', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'webnovel-writing', 'SKILL.md'), 'utf8');
+  assert.match(skill, /## Hook and Momentum Hard Rules \(no slow burn, no drag\)/);
+  for (const m of ['First-paragraph ignition', 'Golden three chapters', 'Irreversible change per chapter', 'Ending hook', 'Adaptation source material']) {
+    assert.ok(skill.includes(m), 'skill must include ' + m);
+  }
+  assert.ok(skill.includes('Hook and Momentum Hard Rule'));
+});
+
+test('buildChapterScriptMessages: adaptation fidelity preserves ignition and hooks without slowing down', () => {
+  const msgs = buildChapterScriptMessages({ chapterTitle: 'Chapter 2', novel: 'Body', mode: 'generate' });
+  assert.match(msgs[0].content, /ADAPTATION FIDELITY \(hard, blocks delivery\)/);
+  for (const m of ['first-paragraph ignition', 'irreversible change', 'ending hook', 'internal realization', 'setting-list opening']) {
+    assert.ok(msgs[0].content.includes(m), 'script adaptation contract must include ' + m);
+  }
+});
+
+const SHORT_VIDEO_RULE_MARKERS = [
+  'SUPPRESSION-RELEASE PAYOFF',
+  'HOOK TYPE LEDGER',
+  'OPEN-LOOP LEDGER',
+  'ADAPTATION SCENE BUDGET',
+  'VOICE-READY DIALOGUE',
+  'OPENING TEMPLATE',
+  'ANTAGONIST LADDER',
+  'PEAK DENSITY AND CLEAN CLOSE',
+];
+
+test('buildNovelSystemPrompt: carries short-video adaptation hard rules', () => {
+  const system = buildNovelSystemPrompt({ ctx: { project: { name: 'T', idea: 'I' }, cfg: {} } });
+  assert.match(system, /\[SHORT-VIDEO ADAPTATION HARD RULES/);
+  for (const marker of SHORT_VIDEO_RULE_MARKERS) {
+    assert.ok(system.includes(marker), 'system prompt must include ' + marker);
+  }
+  assert.match(system, /Chapter One must commit to one of these six structures/);
+  assert.match(system, /ending hook with its type label/);
+  assert.match(system, /at most two speakers/);
+});
+
+test('buildNovelTaskPrompt: every step carries the short-video adaptation gate', () => {
+  const ctx = { projectId: '__test_short_video_none__', project: { name: 'T', idea: 'I' } };
+  for (const step of ['outline', 'volumes', 'chapters', 'write', 'extend', 'start', 'all']) {
+    const prompt = buildNovelTaskPrompt({ ctx, step });
+    assert.match(prompt, /\[SHORT-VIDEO ADAPTATION HARD RULES/, step + ' must carry the gate');
+    for (const marker of SHORT_VIDEO_RULE_MARKERS) {
+      assert.ok(prompt.includes(marker), step + ' must include ' + marker);
+    }
+  }
+});
+
+test('webnovel-writing skill: short-video adaptation rules are part of the delivery gate', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'webnovel-writing', 'SKILL.md'), 'utf8');
+  assert.match(skill, /## Short-Video Adaptation Hard Rules/);
+  for (const m of ['Suppression-release payoff', 'Hook type ledger', 'Open-loop ledger', 'Adaptation scene budget', 'Voice-ready dialogue', 'Opening template', 'Antagonist ladder', 'Peak density and clean close']) {
+    assert.ok(skill.includes(m), 'skill must include ' + m);
+  }
+  assert.match(skill, /Delivery gate: in addition to the six consistency checks, verify every Hook and Momentum Hard Rule, every Short-Video Adaptation Hard Rule/);
+});
+
+test('novel_save_chapter: outline schema requires hook type and short-video payload', () => {
+  const tool = TOOL_DEFINITIONS.find((t) => t.function.name === 'novel_save_chapter');
+  const desc = tool.function.parameters.properties.outline.description;
+  assert.match(desc, /ending hook with its type label/);
+  assert.match(desc, /suspense \/ reversal \/ emotion \/ information \/ crisis/);
+  assert.match(desc, /suppression-release payoff/);
+  assert.match(desc, /3-5 scene blocks/);
+});
+
 test('buildChapterScriptMessages: carries the video-adaptation style contract', () => {
   const msgs = buildChapterScriptMessages({ chapterTitle: 'Chapter 2', novel: 'Body', mode: 'generate' });
   assert.match(msgs[0].content, /STYLE HARD RULES \(video adaptation\)/);
   for (const marker of ['camera-visible', 'internal monologue', 'one sentence', '20 words', '3 sentences', '`VO:`', '25 words', '[Scene N | Time | Location]']) {
     assert.ok(msgs[0].content.includes(marker), 'script style contract must include ' + marker);
   }
+});
+
+test('action continuity: chapter script prompt requires visible three-phase action chains', () => {
+  const msgs = buildChapterScriptMessages({ chapterTitle: 'Ch1', novel: 'Poppy touched the banister.' });
+  const sys = msgs[0].content;
+  assert.match(sys, /ACTION CONTINUITY CONTRACT/);
+  for (const m of ['anticipation', 'contact or execution', 'result/reaction', 'exit state of one action', 'never replay it', 'visible body action']) {
+    assert.ok(sys.includes(m), 'script action contract must include ' + m);
+  }
+  assert.ok(!/she examines the room/i.test(sys) || sys.includes('Never compress'), 'summary actions must be forbidden');
+});
+
+test('action continuity: storyboard prompt requires phase splits and zero pronouns', () => {
+  const msgs = buildStoryboardMessages([{ shot: 1, scenes: ['Hall'], sub_shots: '0-3s: Poppy grips the rail' }], 'noir');
+  const sys = msgs[0].content;
+  assert.match(sys, /ACTION CONTINUITY \(hard\)/);
+  for (const m of ['anticipation', 'contact/execution', 'result/reaction', 'exit posture', 'exact entry posture', 'zero pronouns', 'never replay a completed action']) {
+    assert.ok(sys.includes(m), 'storyboard action contract must include ' + m);
+  }
+});
+
+test('action continuity: fallback video prompt appends phase chain when timeline is used', () => {
+  const withTimeline = fallbackVideoPrompt({ references: [{ label: 'Poppy' }], style: 'noir', subShots: '0-2s: reaches for rail; 2-4s: handprint appears' });
+  assert.match(withTimeline, /Shot timeline:/);
+  assert.match(withTimeline, /Action continuity:/);
+  for (const m of ['anticipation', 'contact/execution', 'result/reaction', 'exit posture', 'never replay a completed action']) {
+    assert.ok(withTimeline.includes(m), 'video action line must include ' + m);
+  }
+  const withoutTimeline = fallbackVideoPrompt({ style: 'noir', camera: 'static', visual: 'a hall' });
+  assert.ok(!withoutTimeline.includes('Action continuity:'), 'no timeline means no action contract needed');
 });
 
 test('tool schemas: script and storyboard descriptions carry the style contract', () => {
