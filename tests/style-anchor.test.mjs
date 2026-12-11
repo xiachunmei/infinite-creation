@@ -53,26 +53,26 @@ test('ensureStyleAnchor：缺锚追加、等价写法不重复、空值不动', 
   assert.equal(ensureStyleAnchor(ensureStyleAnchor(bare, STYLE), STYLE), ensureStyleAnchor(bare, STYLE), '二次调用不重复');
 });
 
-test('update_shot：落库前注入风格锚，且保留 used 触发待重生成', async () => {
-  const p = mkProject('分镜注入');
+test('update_shot：不再强制注入风格锚，且保留 used 触发待重生成', async () => {
+  const p = mkProject('分镜不注入');
   const ctx = createToolRuntime({ projectId: p.id, chapter: '第1章' });
   await runTool(ctx, 'set_storyboard', { shots: [{ idx: 1, visual: '画面' }] });
   const s = Shots.list(p.id)[0];
   await runTool(ctx, 'update_shot', { shot_id: s.id, video_prompt: '__MINIMAX_H3_REF_1__ is a man, close-up.' });
   const after = Shots.get(s.id);
-  assert.match(after.video_prompt, /Visual style: /);
+  assert.ok(!after.video_prompt.includes('Visual style:'), '不应在线追加项目风格锚');
   assert.notEqual(after.video_prompt, after.video_prompt_used, 'prompt 变更应保留 used 以触发待重生成');
   Projects.remove(p.id);
 });
 
-test('update_asset：注入风格锚，但用户手写 prompt_locked 不被覆盖', async () => {
-  const p = mkProject('资产注入');
+test('update_asset：不再强制注入风格锚，用户手写 prompt_locked 仍不被覆盖', async () => {
+  const p = mkProject('资产不注入');
   const ctx = createToolRuntime({ projectId: p.id });
   const normal = Assets.create(p.id, { category: 'prop', name: '木盆', description: '木盆', prompt: 'A wooden basin on white background.' });
   const locked = Assets.create(p.id, { category: 'prop', name: '手写', description: '手写道具', prompt: 'User hand-written prompt.', prompt_locked: 1 });
 
   await runTool(ctx, 'update_asset', { id: normal.id, prompt: 'A wooden basin, soft light.' });
-  assert.match(Assets.get(normal.id).prompt, /Visual style: /);
+  assert.equal(Assets.get(normal.id).prompt, 'A wooden basin, soft light.', '不应在线追加项目风格锚');
 
   await runTool(ctx, 'update_asset', { id: locked.id, prompt: 'Trying to overwrite.' });
   assert.equal(Assets.get(locked.id).prompt, 'User hand-written prompt.', '用户手写提示词不应被注入或覆盖');

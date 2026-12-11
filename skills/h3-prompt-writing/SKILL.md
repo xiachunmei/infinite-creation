@@ -47,6 +47,12 @@ The node passes flat `media_N` slots with no semantic labels. Declaring `__MINIM
 Li Daya (matching __MINIMAX_H3_REF_1__) stands screen-left; a firewood bundle from __MINIMAX_H3_REF_4__ rests on her back. Lin Shiyin (matching __MINIMAX_H3_REF_2__) waits at the doorway.
 ```
 
+### Reference sheets are never frames (hard)
+
+Image references supply identity, space and prop appearance — their CONTENT must appear naturally in the story world. What must NEVER appear is the reference IMAGE FORMAT: white-background character turnaround sheets, front/side/back side-by-side views, scene contact sheets/grids, prop boards. Show the character and the courtyard from the reference, never the white sheet or grid layout they were presented in.
+
+Do not write `<Picture N>` or any first/last-frame/keyframe anchor for a reference image unless the user explicitly supplied that image as a shot frame. In full-reference mode bind the subject with `matching __MINIMAX_H3_REF_N__` / `from __MINIMAX_H3_REF_N__` and describe only the live scene. If a prompt would reproduce the reference sheet itself, rewrite it so the character, courtyard, or prop appears naturally inside the filmed scene instead.
+
 ### Visible-only image references (hard — offscreen speakers use voice assets)
 
 Only characters who actually appear in the frame may be submitted as character image references. A speaker heard through a wall, from another room, or from offscreen must NOT be added to `character_ids` / the storyboard `characters` array: H3 often treats the first image reference as the main on-screen subject, so that face image can replace the real visible character. Bind that speaker through a standalone voice asset in `audio_ids` / the storyboard `audios` array instead.
