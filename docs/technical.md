@@ -175,6 +175,16 @@ ComfyUI 本体安装、所需工作流与模型、以及 RunningHub 云端算力
 
 **AMD 显卡强烈建议使用 plan3 环境**（<https://github.com/happymy/MinimaxH3-7900xtx/tree/master/plan3>）：这是针对 7900 XTX 等 RDNA3 最新的优化方案，速度与显存占用都明显优于旧的 Easy 方案。按该仓库说明搭好自定义节点、模型与启动参数并跑通 `plan3/` 下的工作流后，在设置页把硬件模式选 **AMD**，下拉里带 `plan3 ·` 前缀的 11 条规格即为对应工作流（文生图/图生图/背景移除各含 Q8_0 与 Q4_K_M，视频按文生/图生/首尾帧/全能参考自动分流，音色设计一条）。两套环境的模型与节点不通用，不要混跑；老规格仍保留下拉中可切回。
 
+### 高分辨率二采（1080P / 2K / 4K）
+
+英伟达与 RunningHub 云端在分辨率高于 768P 时走「二次采样超分」：先按 768P 生成，再用 `MiniMaxH3EasyLatentUpscaler3D` 在 latent 空间放大，VAE 解码后用 `ImageScale` 精确缩放到标准尺寸（16:9 下严格为 1920×1080 / 2560×1440 / 3840×2160；其它宽高比按面积守恒对齐到 32 的倍数）。
+
+- **按模式分层配置**：`config.workflows` 管 ≤768P 普通工作流；`config.workflowsUpscale` 管 >768P 二采工作流，二者互不覆盖。设置页「工作流」分类下有两套下拉，分别对应普通与二采。
+- **五种视频模式各有独立二采工作流**：文生视频 / 图生视频 / 首尾帧 / 全能参考 / 数字人。首尾帧靠 `mode=image` + 两张图 + `keyframe_role=first` 保留首帧尾帧；数字人靠 `mode=digital_human` + 人物图 + 驱动音频保证口型。
+- **AMD 不支持二采**：AMD（GGUF）无对应 H3 Easy 超分链路，1080P/2K/4K 仍按高分辨率直接生成，设置页会明确提示。
+- **模板来源**：10 份二采工作流 JSON 由 `scripts/build-upscale-workflows.mjs` 从 `MiniMax_H3_Easy_hybrid_r2v_Sigma_Latent_Upscale.json`（本地与 RunningHub 版）生成，统一清理示例提示词/占位媒体并设置 `target dimensions` 超分 + `ImageScale` 精修。改动模板后需重跑该脚本再测。
+- **回滚**：把 `workflowsUpscale` 各项改回旧的 `minimax_h3_r2v_upscale`（旧规格保留），或把项目分辨率调回 768P 即不触发二采。
+
 ## 使用流程
 
 1. 新建项目 → 粘贴小说原文（或一句话想法）+ 风格。

@@ -6,7 +6,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Workflows, WORKFLOWS_DIR, loadConfig, saveConfig, HW_PRESETS, hardwareMode } from '@/lib/core/index.js';
+import { Workflows, WORKFLOWS_DIR, loadConfig, saveConfig, HW_PRESETS, HW_UPSCALE_PRESETS, hardwareMode } from '@/lib/core/index.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,19 +127,33 @@ export async function DELETE(_req, { params }) {
   } catch { /* 源文件缺失不影响删除记录 */ }
   Workflows.remove(w.id);
 
-  // 若 config.workflows 仍指向被删的自定义工作流，回落到当前硬件模式预设，避免渲染时找不到规格。
+  // 若 config.workflows / config.workflowsUpscale 仍指向被删的自定义工作流，回落到当前预设，
+  // 避免渲染时找不到规格。二采层的回落同时兼顾本地与云端 provider。
   const cfg = loadConfig();
-  const preset = HW_PRESETS[hardwareMode(cfg)] || {};
+  const mode = hardwareMode(cfg);
+  const normalPreset = HW_PRESETS[mode] || {};
+  const upscalePreset = cfg?.comfyui?.provider === 'runninghub'
+    ? { ...HW_UPSCALE_PRESETS.nvidia, ...HW_UPSCALE_PRESETS[mode] }
+    : (HW_UPSCALE_PRESETS[mode] || {});
+  const matches = (v) => v === w.spec?.id || v === w.id || v === w.name;
   const workflows = { ...(cfg.workflows || {}) };
+  const workflowsUpscale = { ...(cfg.workflowsUpscale || {}) };
   let changed = false;
   for (const [k, v] of Object.entries(workflows)) {
-    if (v === w.spec?.id || v === w.id || v === w.name) {
-      if (preset[k] !== undefined) workflows[k] = preset[k];
+    if (matches(v)) {
+      if (normalPreset[k] !== undefined) workflows[k] = normalPreset[k];
       else delete workflows[k];
       changed = true;
     }
   }
-  if (changed) saveConfig({ ...cfg, workflows });
+  for (const [k, v] of Object.entries(workflowsUpscale)) {
+    if (matches(v)) {
+      if (upscalePreset[k] !== undefined) workflowsUpscale[k] = upscalePreset[k];
+      else delete workflowsUpscale[k];
+      changed = true;
+    }
+  }
+  if (changed) saveConfig({ ...cfg, workflows, workflowsUpscale });
 
   return NextResponse.json({ ok: true, id: w.id });
 }

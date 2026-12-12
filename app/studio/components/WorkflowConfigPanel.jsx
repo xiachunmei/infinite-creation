@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, FileUp, List, Pencil, Plus, RotateCcw, Trash2, Wand2 } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { HW_PRESETS, RUNNINGHUB_WORKFLOWS, WORKFLOW_TASKS } from '../lib/shared.js';
+import { HW_PRESETS, RUNNINGHUB_WORKFLOWS, HW_UPSCALE_PRESETS, RUNNINGHUB_UPSCALE_WORKFLOWS, WORKFLOW_TASKS } from '../lib/shared.js';
 import { Badge, Button, Checkbox, Field, Input, Segmented, Select, Textarea } from './ui.jsx';
 import { Modal } from './overlays.jsx';
 import { useToast } from './toast.jsx';
@@ -59,14 +59,22 @@ function nodeListOf(structure) {
   }));
 }
 
-export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onReloadWorkflows }) {
+export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onReloadWorkflows, layer = 'workflows' }) {
   const toast = useToast();
   const [editing, setEditing] = useState(null);
   const [listOpen, setListOpen] = useState(false);
   const [viewId, setViewId] = useState(null);
-  const preset = mode === 'runninghub' ? RUNNINGHUB_WORKFLOWS : (HW_PRESETS[mode] || {});
+  // layer='workflows' 配 ≤768P 普通工作流；layer='workflowsUpscale' 配 1080P/2K/4K 二采工作流。
+  const isUpscale = layer === 'workflowsUpscale';
+  const preset = isUpscale
+    ? (mode === 'runninghub'
+      ? { ...HW_UPSCALE_PRESETS.nvidia, ...RUNNINGHUB_UPSCALE_WORKFLOWS }
+      : (HW_UPSCALE_PRESETS[mode] || {}))
+    : (mode === 'runninghub' ? RUNNINGHUB_WORKFLOWS : (HW_PRESETS[mode] || {}));
+  // 只显示视频类任务：二采配置面板不展示图片/音频槽位。
+  const visibleTasks = isUpscale ? WORKFLOW_TASKS.filter((t) => t.group === 'video') : WORKFLOW_TASKS;
   const [taskFilter, setTaskFilter] = useState('all');
-  const filteredTasks = taskFilter === 'all' ? WORKFLOW_TASKS : WORKFLOW_TASKS.filter((t) => t.group === taskFilter);
+  const filteredTasks = taskFilter === 'all' ? visibleTasks : visibleTasks.filter((t) => t.group === taskFilter);
   const customWorkflows = workflows.filter((w) => w.spec?.builtin === false);
 
   // 工作流是否属于当前执行端：RunningHub 只认云端工作流（runninghub_* 内置，或 spec.hw='runninghub' 的自定义）；
@@ -85,13 +93,15 @@ export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onRe
     const matchKinds = groupOf(kind) === 'video' ? ['r2v', kind] : [kind];
     return workflows
       .filter((w) => matchKinds.includes(w.kind) && isCompatible(w))
+      // 普通层只列普通规格，二采层只列二采规格（tier='upscale'），避免误选导致尺寸/倍率异常。
+      .filter((w) => isUpscale ? !!w.spec?.tier || String(w.spec?.id || '').includes('_upscale') : !w.spec?.tier && !String(w.spec?.id || '').includes('_upscale'))
       .map((w) => ({ value: w.spec?.id || w.id, label: w.name }));
   }
 
   // 当前值若不属于当前执行端（切换 英伟达/AMD/RunningHub 后残留），回落到该端的预设，避免下拉显示空值。
   function currentId(kind) {
     const options = optionsFor(kind);
-    const cur = cfg.workflows?.[kind];
+    const cur = cfg[layer]?.[kind];
     if (cur && options.some((o) => o.value === cur)) return cur;
     if (preset[kind]) return preset[kind];
     return options[0]?.value || '';
@@ -101,10 +111,10 @@ export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onRe
   // 保证「上面选哪种 ComfyUI 类型」和「下面卡片实际使用的工作流节点」一致。
   useEffect(() => {
     if (!workflows.length) return;
-    const wf = cfg.workflows || {};
+    const wf = cfg[layer] || {};
     const next = { ...wf };
     let changed = false;
-    for (const t of WORKFLOW_TASKS) {
+    for (const t of visibleTasks) {
       const cur = next[t.kind];
       const ok = cur && optionsFor(t.kind).some((o) => o.value === cur);
       if (!ok && preset[t.kind] && next[t.kind] !== preset[t.kind]) {
@@ -112,14 +122,16 @@ export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onRe
         changed = true;
       }
     }
-    if (changed) setCfg({ ...cfg, workflows: next });
+    if (changed) setCfg({ ...cfg, [layer]: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workflows, mode]);
+  }, [workflows, mode, layer]);
 
   function restore(kind) {
     if (preset[kind] === undefined) return;
     const label = WORKFLOW_TASKS.find((t) => t.kind === kind)?.label || kind;
-    setCfg({ ...cfg, workflows: { ...(cfg.workflows || {}), [kind]: preset[kind] } });
+    const layerKey = isUpscale ? 'workflowsUpscale' : 'workflows';
+    setCfg({ ...cfg, [layerKey]: { ...(cfg[layerKey] || {}), [kind]: preset[kind] } });
+    api.post('/api/workflows/reset', { kind, layer: isUpscale ? 'upscale' : 'normal' }).catch(() => {});
     toast.success('已恢复「' + label + '」默认工作流');
   }
 
@@ -167,7 +179,7 @@ export default function WorkflowConfigPanel({ cfg, setCfg, workflows, mode, onRe
                 <span className="truncate text-[13px] font-medium text-[var(--fg)]">{t.label}</span>
                 {isCustom ? <Badge tone="accent">自定义</Badge> : <Badge tone="neutral">默认</Badge>}
               </div>
-              <Select value={id} onChange={(v) => setCfg({ ...cfg, workflows: { ...(cfg.workflows || {}), [t.kind]: v } })} items={optionsFor(t.kind)} placeholder="选择工作流" />
+              <Select value={id} onChange={(v) => setCfg({ ...cfg, [layer]: { ...(cfg[layer] || {}), [t.kind]: v } })} items={optionsFor(t.kind)} placeholder="选择工作流" />
               <div className="flex items-center justify-end gap-1">
                 {wf ? (
                   <Button variant="ghost" size="iconSm" title="查看节点" onClick={() => setViewId(wf.spec?.id || wf.id)}>

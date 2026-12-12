@@ -21,8 +21,10 @@ import { api } from '../lib/api.js';
 import {
   HW_DEFAULT_FREE,
   HW_PRESETS,
+  HW_UPSCALE_PRESETS,
   RUNNINGHUB_TIERS,
   RUNNINGHUB_WORKFLOWS,
+  RUNNINGHUB_UPSCALE_WORKFLOWS,
   comfyBaseUrl,
   hardwareMode,
   VIDEO_RESOLUTION_CUSTOM,
@@ -287,9 +289,19 @@ export default function SettingsPage({ onBack, publicMode = false }) {
     for (const [k, v] of Object.entries(prev)) {
       if (!(k in next) && usableHere(v)) next[k] = v;
     }
+    // 二采层跟随执行端切换：云端用云端预设，本地按显卡预设；自定义二采工作流同样按 id 归属保留。
+    const upscaleTarget = mode === 'runninghub'
+      ? { ...HW_UPSCALE_PRESETS.nvidia, ...RUNNINGHUB_UPSCALE_WORKFLOWS }
+      : (HW_UPSCALE_PRESETS[mode] || {});
+    const prevUpscale = cfg.workflowsUpscale || {};
+    const nextUpscale = {};
+    for (const [k, def] of Object.entries(upscaleTarget)) {
+      const cur = prevUpscale[k];
+      nextUpscale[k] = cur && usableHere(cur) ? cur : def;
+    }
 
     if (mode === 'runninghub') {
-      setCfg({ ...cfg, comfyui: { ...cfg.comfyui, provider: 'runninghub' }, workflows: next });
+      setCfg({ ...cfg, comfyui: { ...cfg.comfyui, provider: 'runninghub' }, workflows: next, workflowsUpscale: nextUpscale });
       return;
     }
     const free = cfg.generation.freeAfterEvery;
@@ -298,6 +310,7 @@ export default function SettingsPage({ onBack, publicMode = false }) {
       comfyui: { ...cfg.comfyui, provider: 'native' },
       hardware: { ...cfg.hardware, mode },
       workflows: next,
+      workflowsUpscale: nextUpscale,
       generation: {
         ...cfg.generation,
         freeAfterEvery: free == null || Number(free) === HW_DEFAULT_FREE[hwMode] ? HW_DEFAULT_FREE[mode] : free,
@@ -764,6 +777,23 @@ export default function SettingsPage({ onBack, publicMode = false }) {
                     : '默认英伟达原版；AMD 模式额外启用显存释放与分阶段运行的显存 / CK 拦截。为每个任务类型指定 ComfyUI 工作流，可提交自定义工作流并配置输入 / 输出节点；保存设置后生效。'}
                 </p>
                 <WorkflowConfigPanel cfg={cfg} setCfg={setCfg} workflows={workflows} mode={isRunningHub ? 'runninghub' : hwMode} onReloadWorkflows={reloadWorkflows} />
+
+                <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[13px] font-semibold text-[var(--fg)]">高分辨率二采工作流（1080P / 2K / 4K）</span>
+                    <p className="m-0 text-[11px] leading-relaxed text-[var(--fg-3)]">
+                      分辨率高于 768P 时按下方模式分别走二采工作流（768P 首遍 + latent 超分 + 精确尺寸精修），与普通工作流分层配置、互不覆盖；低于等于 768P 仍使用上方普通工作流。
+                    </p>
+                  </div>
+                  {!isRunningHub && hwMode === 'amd' ? (
+                    <p className="m-0 rounded-xl border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_5%,transparent)] p-3 text-[11px] leading-relaxed text-[var(--fg-3)]">
+                      AMD（GGUF）暂无 H3 Easy 二采链路：1080P/2K/4K 将按高分辨率直接生成，不使用下方配置。切换到英伟达或云端渲染后可配置二采。
+                    </p>
+                  ) : (
+                    <WorkflowConfigPanel cfg={cfg} setCfg={setCfg} workflows={workflows} mode={isRunningHub ? 'runninghub' : hwMode} onReloadWorkflows={reloadWorkflows} layer="workflowsUpscale" />
+                  )}
+                </div>
+
                 {!isRunningHub && hwMode === 'amd' ? (
                   <div className="flex flex-col gap-2 rounded-xl border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_5%,transparent)] p-3.5">
                     <Field

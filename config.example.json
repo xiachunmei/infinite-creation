@@ -45,5 +45,12 @@
     "retryTimes": 3,
     "videoTimeoutMinutes": 30,
     "imageTimeoutMinutes": 10
+  },
+  "workflowsUpscale": {
+    "t2v": "minimax_h3_t2v_upscale",
+    "i2v": "minimax_h3_i2v_upscale",
+    "first_last": "minimax_h3_first_last_upscale",
+    "reference": "minimax_h3_reference_upscale",
+    "digital_human": "minimax_h3_digital_human_upscale"
   }
 }
